@@ -1,0 +1,76 @@
+--- a/tests/test_egress.cpp
++++ b/tests/test_egress.cpp
+@@ -122,6 +122,46 @@
+     EXPECT_EQ(st.notifs, kN);         // every accepted SEND_ZC gets its NOTIF
+     EXPECT_LE(st.copied, st.notifs);  // loopback usually copies; that is reported, not hidden
+     EXPECT_EQ(st.errors, 0u);
++    EXPECT_EQ(st.completed, kN);
++    EXPECT_EQ(st.more, st.notifs);    // drained: no promised NOTIF is outstanding
++    if (eg.registered()) { EXPECT_EQ(st.fixed, kN); } // each send named the registered slab
++}
++
++// copying mode: the same slab and ring, a plain SEND; the slot returns on the send's one completion
++TEST(ZcEgress, CopyingModeSendsWithoutNotifs) {
++    auto pair = make_pair();
++    constexpr unsigned kSlots = 16, kN = 200;
++    ZcEgress eg(pair.a, kSlot, kSlots, true);
++
++    std::set<unsigned> seen;
++    std::jthread receiver([&] { seen = receive_all(pair.b, kN); });
++
++    uint64_t bytes = 0;
++    for (unsigned k = 0; k < kN; ++k) {
++        uint8_t* p = eg.reserve();
++        const size_t n = len_for(k);
++        fill(p, k, n);
++        ASSERT_TRUE(eg.commit(n)) << "errno " << eg.error();
++        bytes += n;
++        if (k % 10 == 9) { eg.flush(); }
++    }
++    eg.flush();
++
++    receiver.join();
++    EXPECT_EQ(seen.size(), kN);
++
++    EXPECT_TRUE(eg.drain(now_ns() + 2'000'000'000ULL));
++    EXPECT_EQ(eg.inflight(), 0u);
++    EXPECT_EQ(eg.error(), 0);
++
++    const auto& st = eg.stats();
++    EXPECT_EQ(st.sends, kN);
++    EXPECT_EQ(st.completed, kN);
++    EXPECT_EQ(st.completed_bytes, bytes);
++    EXPECT_EQ(st.notifs, 0u);
++    EXPECT_EQ(st.more, 0u);
++    EXPECT_EQ(st.fixed, 0u);
++    EXPECT_EQ(st.errors, 0u);
+ }
+ 
+ TEST(ZcEgress, ReserveWithoutCommitReusesTheSlot) {
+--- a/tests/test_quic.cpp
++++ b/tests/test_quic.cpp
+@@ -736,6 +736,24 @@
+     EXPECT_EQ(run.sender_zc_stats.sends, run.send.sends);
+ }
+ 
++// EMBR_QUIC_EGRESS=uring-copy: every send of both ends through the ring as a plain SEND, none by SEND_ZC
++TEST(QuicTransport, Egress_UringCopyModeSendsThroughTheRingWithoutNotifs) {
++    if (sendmsg_mode()) { GTEST_SKIP() << "sendmsg mode"; }
++    ScopedEnv egress("EMBR_QUIC_EGRESS", "uring-copy");
++    const GsoRun run = run_gso_transfer();
++    EXPECT_TRUE(run.server_err.empty()) << run.server_err;
++    EXPECT_TRUE(run.intact);
++    if (!run.receiver_zc || !run.sender_zc) { GTEST_SKIP() << "no io_uring egress here"; }
++    EXPECT_EQ(run.send.by_sendmsg, 0u);
++    EXPECT_EQ(run.sender_zc_stats.sends, run.send.sends);
++    EXPECT_GT(run.sender_zc_stats.completed, 0u);
++    EXPECT_EQ(run.sender_zc_stats.notifs, 0u);
++    EXPECT_EQ(run.sender_zc_stats.more, 0u);
++    EXPECT_EQ(run.sender_zc_stats.fixed, 0u);
++    EXPECT_EQ(run.receiver_send.by_sendmsg, 0u);
++    EXPECT_EQ(run.receiver_zc_stats.notifs, 0u);
++}
++
+ // ── Socket buffers ────────────────────────────────────────────────────────────
+ // a request within the kernel's ceiling is granted; one beyond it comes back as the ceiling
+ TEST(QuicSocket, BuffersReportWhatTheKernelGranted) {

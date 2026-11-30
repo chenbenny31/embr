@@ -1,0 +1,14 @@
+21:06:01 pre-flight, SEND_ZC: cap 1: 0 of 826782 copied, submit p10/p50/p90 1344/1344/1344 B, 2.883 Gbit/s; cap 16: 0 of 54552 copied, submit p10/p50/p90 21600/21600/21600 B, 4.594 Gbit/s; cap 48: 0 of 25139 copied, submit p10/p50/p90 3712/64448/64800 B, 4.252 Gbit/s; 
+21:06:40 pre-flight passed; apis on: sendmsg uring_copy send_zc; control: 1; file: 8 GiB
+21:07:05 round 1 done
+21:07:30 round 2 done
+21:07:50 round 3 done
+21:08:08 round 4 done
+21:08:27 round 5 done
+21:08:43 extra round 1 done
+21:09:00 extra round 2 done
+21:09:16 extra round 3 done
+21:09:33 extra round 4 done
+21:09:50 extra round 5 done
+21:09:50 extra set: 5 runs, 5 valid
+21:09:50 finished: 5 runs, 5 valid

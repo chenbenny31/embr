@@ -1,0 +1,1 @@
+21:05:28 pre-flight, SEND_ZC: cap 1: 0 of 826790 copied, submit p10/p50/p90 1344/1344/1344 B, 2.798 Gbit/s; cap 16: 0 of 58517 copied, submit p10/p50/p90 8096/21600/21600 B, 4.338 Gbit/s; cap 48: 0 of 22321 copied, submit p10/p50/p90 48/64800/64800 B, 4.451 Gbit/s; 

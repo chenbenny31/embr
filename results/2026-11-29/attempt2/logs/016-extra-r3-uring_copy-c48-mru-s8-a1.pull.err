@@ -1,0 +1,7 @@
+[warn] sender certificate not verified - pull with the token push printed
+[quic-egress] mode=zc gso=1 datagrams=103927 sends=103926 bytes=5158553 notifs=3 copied=0 fallback=0 errors=0 waits=0 by_sendmsg=103923 registered=1 fixed=3 more=3 inflight=0 order=mru pool=3 queue_depth=8 peak_inflight=2 submit_calls=3 completed=103926 completed_bytes=5158553
+[quic-hist] send_bytes_div16 2:48129 3:55182 4:486 5:54 6:71 7:1 75:1 84:1 150:1
+[quic-hist] build_ns_per_byte_x100 1000:1023
+[quic-hist] reuse_interval 2:1
+[quic-errno]
+[quic-ingress] gro=1 datagrams=6635344 reads=285226 bytes=8925367636

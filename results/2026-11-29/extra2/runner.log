@@ -1,0 +1,31 @@
+[zcx 21:42:51] build 509fa7e+8958abcfdc1e, sender device ens5, seed 20261130, results in /home/ec2-user/zcx-results-extra2
+[zcx 21:42:59] 001-preflight-r0-send_zc-c1-mru-a1: 2.892 Gbit/s, submit p50 1344 B, sender host 3.0500 CPU-s/GiB, build p50 0.90 ns/B, reuse p50 124, valid
+[zcx 21:43:02] 002-preflight-r0-send_zc-c16-mru-a1: 3.609 Gbit/s, submit p50 21600 B, sender host 2.0700 CPU-s/GiB, build p50 0.99 ns/B, reuse p50 8, valid
+[zcx 21:43:04] 003-preflight-r0-send_zc-c48-mru-a1: 3.818 Gbit/s, submit p50 64800 B, sender host 1.7800 CPU-s/GiB, build p50 0.98 ns/B, reuse p50 3, valid
+[zcx 21:43:07] 004-preflight-r0-sendmsg-c1-mru-a1: 3.079 Gbit/s, submit p50 1344 B, sender host 2.9000 CPU-s/GiB, build p50 0.87 ns/B, reuse p50 1, valid
+[zcx 21:43:10] 005-preflight-r0-sendmsg-c48-mru-a1: 4.474 Gbit/s, submit p50 53648 B, sender host 1.8700 CPU-s/GiB, build p50 0.94 ns/B, reuse p50 1, valid
+[zcx 21:43:12] 006-preflight-r0-uring_copy-c1-mru-a1: 3.550 Gbit/s, submit p50 1344 B, sender host 2.5100 CPU-s/GiB, build p50 0.87 ns/B, reuse p50 127, valid
+[zcx 21:43:15] 007-preflight-r0-uring_copy-c48-mru-a1: 4.360 Gbit/s, submit p50 47248 B, sender host 1.9400 CPU-s/GiB, build p50 0.90 ns/B, reuse p50 1, valid
+[zcx 21:43:17] 008-preflight-r0-uring_copy-c16-rr-a1: 4.360 Gbit/s, submit p50 21600 B, sender host 1.9000 CPU-s/GiB, build p50 0.87 ns/B, reuse p50 8, valid
+[zcx 21:43:44] matrix: file 8 GiB, apis sendmsg uring_copy send_zc, control 1
+[zcx 21:44:05] 009-extra-r1-send_zc-c16-mru-s32-a1: 4.127 Gbit/s, submit p50 21600 B, sender host 1.9100 CPU-s/GiB, build p50 0.96 ns/B, reuse p50 10, valid
+[zcx 21:44:23] 010-extra-r1-send_zc-c48-mru-s32-a1: 4.040 Gbit/s, submit p50 43200 B, sender host 1.8787 CPU-s/GiB, build p50 0.99 ns/B, reuse p50 5, valid
+[zcx 21:44:39] 011-extra-r1-uring_copy-c16-mru-s32-a1: 4.442 Gbit/s, submit p50 21600 B, sender host 1.8787 CPU-s/GiB, build p50 0.93 ns/B, reuse p50 5, valid
+[zcx 21:44:55] 012-extra-r1-send_zc-c16-mru-s128-a1: 4.397 Gbit/s, submit p50 21600 B, sender host 1.9225 CPU-s/GiB, build p50 0.99 ns/B, reuse p50 14, valid
+[zcx 21:45:12] 013-extra-r2-uring_copy-c16-mru-s32-a1: 4.399 Gbit/s, submit p50 21600 B, sender host 1.8188 CPU-s/GiB, build p50 0.88 ns/B, reuse p50 5, valid
+[zcx 21:45:28] 014-extra-r2-send_zc-c16-mru-s32-a1: 4.355 Gbit/s, submit p50 21600 B, sender host 1.9075 CPU-s/GiB, build p50 0.97 ns/B, reuse p50 10, valid
+[zcx 21:45:45] 015-extra-r2-send_zc-c16-mru-s128-a1: 4.360 Gbit/s, submit p50 21600 B, sender host 1.8600 CPU-s/GiB, build p50 0.95 ns/B, reuse p50 13, valid
+[zcx 21:46:01] 016-extra-r2-send_zc-c48-mru-s32-a1: 4.434 Gbit/s, submit p50 62096 B, sender host 1.8150 CPU-s/GiB, build p50 1.04 ns/B, reuse p50 5, valid
+[zcx 21:46:19] 017-extra-r3-send_zc-c16-mru-s128-a1: 4.002 Gbit/s, submit p50 21600 B, sender host 1.9438 CPU-s/GiB, build p50 0.96 ns/B, reuse p50 10, valid
+[zcx 21:46:36] 018-extra-r3-uring_copy-c16-mru-s32-a1: 4.380 Gbit/s, submit p50 21600 B, sender host 1.8600 CPU-s/GiB, build p50 0.88 ns/B, reuse p50 5, valid
+[zcx 21:46:52] 019-extra-r3-send_zc-c16-mru-s32-a1: 4.416 Gbit/s, submit p50 21600 B, sender host 1.9100 CPU-s/GiB, build p50 0.96 ns/B, reuse p50 13, valid
+[zcx 21:47:11] 020-extra-r3-send_zc-c48-mru-s32-a1: 3.893 Gbit/s, submit p50 43200 B, sender host 1.8825 CPU-s/GiB, build p50 1.03 ns/B, reuse p50 4, valid
+[zcx 21:47:27] 021-extra-r4-send_zc-c48-mru-s32-a1: 4.486 Gbit/s, submit p50 64800 B, sender host 1.7388 CPU-s/GiB, build p50 0.93 ns/B, reuse p50 6, valid
+[zcx 21:47:43] 022-extra-r4-send_zc-c16-mru-s128-a1: 4.371 Gbit/s, submit p50 21600 B, sender host 2.0175 CPU-s/GiB, build p50 0.99 ns/B, reuse p50 22, valid
+[zcx 21:48:00] 023-extra-r4-uring_copy-c16-mru-s32-a1: 4.358 Gbit/s, submit p50 21600 B, sender host 1.8262 CPU-s/GiB, build p50 0.89 ns/B, reuse p50 5, valid
+[zcx 21:48:17] 024-extra-r4-send_zc-c16-mru-s32-a1: 4.347 Gbit/s, submit p50 21600 B, sender host 1.8813 CPU-s/GiB, build p50 0.95 ns/B, reuse p50 10, valid
+[zcx 21:48:33] 025-extra-r5-send_zc-c48-mru-s32-a1: 4.434 Gbit/s, submit p50 64800 B, sender host 1.7275 CPU-s/GiB, build p50 0.93 ns/B, reuse p50 6, valid
+[zcx 21:48:49] 026-extra-r5-send_zc-c16-mru-s32-a1: 4.425 Gbit/s, submit p50 21600 B, sender host 1.9925 CPU-s/GiB, build p50 1.01 ns/B, reuse p50 11, valid
+[zcx 21:49:06] 027-extra-r5-send_zc-c16-mru-s128-a1: 4.352 Gbit/s, submit p50 21600 B, sender host 1.8962 CPU-s/GiB, build p50 0.95 ns/B, reuse p50 12, valid
+[zcx 21:49:24] 028-extra-r5-uring_copy-c16-mru-s32-a1: 4.076 Gbit/s, submit p50 21600 B, sender host 1.9263 CPU-s/GiB, build p50 0.88 ns/B, reuse p50 5, valid
+[zcx 21:49:24] done: 0 runs, 0 valid; apis on: sendmsg uring_copy send_zc

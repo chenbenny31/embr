@@ -1,0 +1,2 @@
+READY
+SENDER exit=0 window_s=16.876 busy_s=15.41 irq_s=1.25 steal_s=0.00 nic_tx_bytes=9205287662 nic_tx_packets=6636307 qdisc_drops=0 ena_bw_out=0 ena_pps=0 proc_user_s=9.93 proc_sys_s=4.24

@@ -1,0 +1,172 @@
+--- a/src/transport/quic_egress.hpp
++++ b/src/transport/quic_egress.hpp
+@@ -21,7 +21,9 @@
+ class ZcEgress {
+ public:
+     // fd must be a connected UDP sockets; throw if the ring cannot be created
+-    ZcEgress(int fd, size_t slot_size, unsigned slots);
++    // copying: every send is a plain IORING_OP_SEND from the same slab and ring; the kernel copies and
++    // no NOTIF follows. For experiments: what SEND_ZC is measured against with the rest unchanged
++    ZcEgress(int fd, size_t slot_size, unsigned slots, bool copying = false);
+     ~ZcEgress(); // drains outstanding sends (bounded), then exits the ring
+ 
+     ZcEgress(const ZcEgress&) = delete;
+@@ -42,6 +44,7 @@
+         return slots_ - static_cast<unsigned>(free_.size()) - (reserved_ >= 0 ? 1u : 0u);
+     }
+     bool registered() { return registered_; }
++    bool copying() const { return copying_; }
+     bool unsupported() const { return unsupported_; } // kernel reject SEND_ZC
+     bool refused() const { return refused_; } // a send completed with ECONNREFUSED at some point
+     int error() const { return err_; } // first negative send result as errno; 0 if none
+@@ -53,6 +56,10 @@
+         uint64_t fallback{0}; // copies attempted after a refused SEND_ZC; failed copy also counts
+         uint64_t waits{0}; // reserve() found every slot in flight and blocked for a completion
+         uint64_t errors{0};
++        uint64_t completed{0};       // sends the kernel accepted
++        uint64_t completed_bytes{0}; // and their bytes
++        uint64_t fixed{0};           // sends prepared against the registered slab
++        uint64_t more{0};            // send completions that promised a NOTIF; equals notifs once drained
+     };
+     const Stats& stats() const { return stats_;}
+ 
+@@ -66,6 +73,7 @@
+     io_uring ring_{};
+     bool ring_up_{false};
+     bool registered_{false};
++    bool copying_{false};
+     bool unsupported_{false};
+     bool refused_{false};
+ 
+--- a/src/transport/quic_egress.cpp
++++ b/src/transport/quic_egress.cpp
+@@ -23,8 +23,8 @@
+ 
+ }
+ 
+-ZcEgress::ZcEgress(int fd, size_t slot_size, unsigned slots)
+-    : fd_(fd), slot_size_(slot_size), slots_(slots),
++ZcEgress::ZcEgress(int fd, size_t slot_size, unsigned slots, bool copying)
++    : fd_(fd), slot_size_(slot_size), slots_(slots), copying_(copying),
+       slab_(static_cast<uint64_t>(slots) * slot_size), free_(), inflight_(slots) {
+     if (slots == 0 || slot_size == 0) { throw std::invalid_argument("ZcEgress: empty pool"); }
+ 
+@@ -96,9 +96,12 @@
+         }
+     }
+ 
+-    if (registered_) {
++    if (copying_) {
++        io_uring_prep_send(sqe, fd_, slot, n, 0); // its one CQE is final: the slot returns on it
++    } else if (registered_) {
+         io_uring_prep_send_zc_fixed(sqe, fd_, slot, static_cast<unsigned>(n), 0,
+                                     IORING_SEND_ZC_REPORT_USAGE, 0);
++        ++stats_.fixed;
+     } else {
+         io_uring_prep_send_zc(sqe, fd_, slot, static_cast<unsigned>(n), 0,
+                               IORING_SEND_ZC_REPORT_USAGE);
+@@ -143,6 +146,8 @@
+             if (res & IORING_NOTIF_USAGE_ZC_COPIED) { ++stats_.copied; }
+             inflight_[i] = Buffer{}; // erased release -> free_.push_back(i)
+         } else {
++            if (res >= 0) { ++stats_.completed; stats_.completed_bytes += static_cast<uint64_t>(res); }
++            if (flags & IORING_CQE_F_MORE) { ++stats_.more; }
+             const bool refused = res == -ENOMEM || res == -ENOBUFS || res == -EAGAIN
+                               || res == -EINVAL || res == -EOPNOTSUPP;
+             if (res == -EINVAL || res == -EOPNOTSUPP) { unsupported_ = true; } // no SEND_ZC kernel
+--- a/src/transport/quic_transport.hpp
++++ b/src/transport/quic_transport.hpp
+@@ -86,7 +86,9 @@
+         uint64_t datagrams{0};
+         uint64_t sends{0};
+         uint64_t bytes{0};
+-        uint64_t by_sendmsg{0}; // sends that left through sendmsg; the others went through SEND_ZC
++        uint64_t by_sendmsg{0}; // sends that left through sendmsg; the others went through the ring
++        uint64_t sendmsg_completed{0};       // sendmsg calls the kernel accepted
++        uint64_t sendmsg_completed_bytes{0}; // and their bytes
+         unsigned largest{0};    // packets in the largest send
+     };
+     const SendStats& send_stats() const { return send_stats_; }
+@@ -149,7 +151,7 @@
+     // without GSO a batch is always one packet and every path below is today's
+     bool gso_{false};
+     unsigned gso_segs_{QUIC_GSO_SEGS}; // EMBR_QUIC_GSO_SEGS
+-    bool zc_always_{false}; // EMBR_QUIC_EGRESS=zc: every send through SEND_ZC
++    bool zc_always_{false}; // EMBR_QUIC_EGRESS=zc or uring-copy: every send through the ring
+     bool zc_copied_{false}; // the kernel copied the first SEND_ZC sends: sendmsg from here on
+     std::vector<uint8_t> batch_buf_; // sendmsg mode with GSO
+     uint8_t* batch_base_{nullptr};   // a SEND_ZC slot, batch_buf_ or packet_buf_
+--- a/src/transport/quic_transport.cpp
++++ b/src/transport/quic_transport.cpp
+@@ -122,18 +122,28 @@
+     // EMBR_QUIC_STATS=1: one line per conn; datagrams/sends is the GSO batch size,
+     // copied==0 is the proof that NIC read pages
+     if (send_stats_.sends > 0 && std::getenv("EMBR_QUIC_STATS")) {
++        // the line reports the ring once it is quiet: every promised NOTIF is in, or inflight says how many are not
++        if (zc_) { zc_->drain(now_ns() + QUIC_CLOSE_LINER_NS); }
++        uint64_t completed = send_stats_.sendmsg_completed, completed_bytes = send_stats_.sendmsg_completed_bytes;
+         std::fprintf(stderr, "[quic-egress] mode=%s gso=%d datagrams=%llu sends=%llu bytes=%llu",
+-            zc_ ? "zc" : "sendmsg", gso_ ? 1 : 0, (unsigned long long)send_stats_.datagrams,
++            !zc_ ? "sendmsg" : zc_->copying() ? "uring-copy" : "zc", gso_ ? 1 : 0,
++            (unsigned long long)send_stats_.datagrams,
+             (unsigned long long)send_stats_.sends, (unsigned long long)send_stats_.bytes);
+         if (zc_) {
+             const auto& s = zc_->stats();
+-            std::fprintf(stderr, " notifs=%llu copied=%llu fallback=%llu errors=%llu waits=%llu by_sendmsg=%llu registered=%d",
++            completed += s.completed;
++            completed_bytes += s.completed_bytes;
++            std::fprintf(stderr, " notifs=%llu copied=%llu fallback=%llu errors=%llu waits=%llu by_sendmsg=%llu registered=%d"
++                " fixed=%llu more=%llu inflight=%u",
+                 (unsigned long long)s.notifs, (unsigned long long)s.copied,
+                 (unsigned long long)s.fallback, (unsigned long long)s.errors,
+                 (unsigned long long)s.waits, (unsigned long long)send_stats_.by_sendmsg,
+-                zc_->registered() ? 1 : 0);
++                zc_->registered() ? 1 : 0, (unsigned long long)s.fixed, (unsigned long long)s.more,
++                zc_->inflight());
+         }
+-        std::fputc('\n', stderr);
++        // sends the kernel accepted, on whichever path: completed_bytes / completed is the size of a send
++        std::fprintf(stderr, " completed=%llu completed_bytes=%llu\n",
++            (unsigned long long)completed, (unsigned long long)completed_bytes);
+     }
+     // datagrams/reads is how many packets one recvmsg returned
+     if (recv_stats_.reads > 0 && std::getenv("EMBR_QUIC_STATS")) {
+@@ -643,11 +653,13 @@
+     const int df = IP_PMTUDISC_PROBE;
+     ::setsockopt(udp_fd_, IPPROTO_IP, IP_MTU_DISCOVER, &df, sizeof(df));
+ 
+-    // EMBR_QUIC_EGRESS, for experiments: sendmsg = no SEND_ZC at all, zc = every send through SEND_ZC
++    // EMBR_QUIC_EGRESS, for experiments: sendmsg = no ring at all, zc = every send through SEND_ZC,
++    // uring-copy = every send through the same ring and slab as a plain SEND, which the kernel copies
+     // unset, send_batch() chooses for each send
+     const char* mode = std::getenv("EMBR_QUIC_EGRESS");
+     if (mode && std::strcmp(mode, "sendmsg") == 0) { return; }
+-    zc_always_ = mode && std::strcmp(mode, "zc") == 0;
++    const bool copying = mode && std::strcmp(mode, "uring-copy") == 0;
++    zc_always_ = copying || (mode && std::strcmp(mode, "zc") == 0);
+     try {
+         // with GSO a slot holds a whole batch: fewer, larger slots, and the same slab whatever the batch size
+         unsigned slots = gso_ ? (QUIC_ZC_GSO_PACKETS + gso_segs_ - 1) / gso_segs_ : QUIC_ZC_SLOTS;
+@@ -655,7 +667,7 @@
+         if (const char* n = std::getenv("EMBR_QUIC_ZC_SLOTS")) {
+             slots = static_cast<unsigned>(std::clamp(std::atoi(n), 1, 1024));
+         }
+-        zc_ = std::make_unique<ZcEgress>(udp_fd_, (gso_ ? gso_segs_ : 1u) * QUIC_MAX_PKTLEN, slots);
++        zc_ = std::make_unique<ZcEgress>(udp_fd_, (gso_ ? gso_segs_ : 1u) * QUIC_MAX_PKTLEN, slots, copying);
+         // unregistered SEND_ZC pins 8KiB per in-flight datagram against the same budget, use copy
+         if (!zc_->registered()) { zc_.reset(); }
+     } catch (const std::exception&) {
+@@ -736,7 +748,12 @@
+     msg.msg_iov = &iov;
+     msg.msg_iovlen = 1;
+ 
+-    if (::sendmsg(udp_fd_, &msg, 0) < 0) {
++    const ssize_t sent = ::sendmsg(udp_fd_, &msg, 0);
++    if (sent >= 0) {
++        ++send_stats_.sendmsg_completed;
++        send_stats_.sendmsg_completed_bytes += static_cast<uint64_t>(sent);
++    }
++    if (sent < 0) {
+         if (errno == EAGAIN || errno == EWOULDBLOCK) { return SendResult::blocked; }
+         // ICMP report about an earlier datagram: this one counts as lost, same errors recv tolerates
+         // EMSGSIZE: longer than the link MTU, the answer the size probe is asking for

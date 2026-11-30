@@ -1,0 +1,4 @@
+[zcx 20:53:23] build 509fa7e+8958abcfdc1e, sender device ens5, seed 20261129, results in /home/ec2-user/zcx-results
+[zcx 20:57:27] 001-preflight-r0-send_zc-c1-mru-a1: 2.798 Gbit/s, submit p50 1344 B, sender host 3.2700 CPU-s/GiB, build p50 0.92 ns/B, reuse p50 126, valid
+[zcx 21:01:27] 002-preflight-r0-send_zc-c16-mru-a1: 4.338 Gbit/s, submit p50 21600 B, sender host 2.0700 CPU-s/GiB, build p50 0.96 ns/B, reuse p50 8, valid
+[zcx 21:05:28] 003-preflight-r0-send_zc-c48-mru-a1: 4.451 Gbit/s, submit p50 64800 B, sender host 1.9800 CPU-s/GiB, build p50 0.94 ns/B, reuse p50 3, valid
