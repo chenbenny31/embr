@@ -122,6 +122,46 @@ TEST(ZcEgress, SendsAllDatagramsAndReturnsSlots) {
     EXPECT_EQ(st.notifs, kN);         // every accepted SEND_ZC gets its NOTIF
     EXPECT_LE(st.copied, st.notifs);  // loopback usually copies; that is reported, not hidden
     EXPECT_EQ(st.errors, 0u);
+    EXPECT_EQ(st.completed, kN);
+    EXPECT_EQ(st.more, st.notifs);    // drained: no promised NOTIF is outstanding
+    if (eg.registered()) { EXPECT_EQ(st.fixed, kN); } // each send named the registered slab
+}
+
+// copying mode: the same slab and ring, a plain SEND; the slot returns on the send's one completion
+TEST(ZcEgress, CopyingModeSendsWithoutNotifs) {
+    auto pair = make_pair();
+    constexpr unsigned kSlots = 16, kN = 200;
+    ZcEgress eg(pair.a, kSlot, kSlots, EgressOp::uring_copy);
+
+    std::set<unsigned> seen;
+    std::jthread receiver([&] { seen = receive_all(pair.b, kN); });
+
+    uint64_t bytes = 0;
+    for (unsigned k = 0; k < kN; ++k) {
+        uint8_t* p = eg.reserve();
+        const size_t n = len_for(k);
+        fill(p, k, n);
+        ASSERT_TRUE(eg.commit(n)) << "errno " << eg.error();
+        bytes += n;
+        if (k % 10 == 9) { eg.flush(); }
+    }
+    eg.flush();
+
+    receiver.join();
+    EXPECT_EQ(seen.size(), kN);
+
+    EXPECT_TRUE(eg.drain(now_ns() + 2'000'000'000ULL));
+    EXPECT_EQ(eg.inflight(), 0u);
+    EXPECT_EQ(eg.error(), 0);
+
+    const auto& st = eg.stats();
+    EXPECT_EQ(st.sends, kN);
+    EXPECT_EQ(st.completed, kN);
+    EXPECT_EQ(st.completed_bytes, bytes);
+    EXPECT_EQ(st.notifs, 0u);
+    EXPECT_EQ(st.more, 0u);
+    EXPECT_EQ(st.fixed, 0u);
+    EXPECT_EQ(st.errors, 0u);
 }
 
 TEST(ZcEgress, ReserveWithoutCommitReusesTheSlot) {
@@ -162,4 +202,81 @@ TEST(ZcEgress, DestructorSubmitsAndDrains) {
         }
     } // no flush: the destructor drains
     EXPECT_EQ(receive_all(pair.b, kN).size(), kN);
+}
+
+// sendmsg from the pool: no ring, and the slot is free again as soon as the call returns
+TEST(ZcEgress, PoolSendmsgSendsAndFreesEachSlotAtOnce) {
+    auto pair = make_pair();
+    constexpr unsigned kSlots = 16, kN = 200;
+    ZcEgress eg(pair.a, kSlot, kSlots, EgressOp::sendmsg);
+    EXPECT_EQ(eg.queue_depth(), 0u);
+
+    std::set<unsigned> seen;
+    std::jthread receiver([&] { seen = receive_all(pair.b, kN); });
+
+    uint64_t bytes = 0;
+    for (unsigned k = 0; k < kN; ++k) {
+        uint8_t* p = eg.reserve();
+        const size_t n = len_for(k);
+        fill(p, k, n);
+        ASSERT_TRUE(eg.commit(n)) << "errno " << eg.error();
+        EXPECT_EQ(eg.inflight(), 0u);
+        bytes += n;
+    }
+    eg.flush(); // nothing to submit: must not touch a ring that is not there
+
+    receiver.join();
+    EXPECT_EQ(seen.size(), kN);
+    EXPECT_TRUE(eg.drain(now_ns() + 1'000'000'000ULL));
+
+    const auto& st = eg.stats();
+    EXPECT_EQ(st.sends, kN);
+    EXPECT_EQ(st.completed, kN);
+    EXPECT_EQ(st.completed_bytes, bytes);
+    EXPECT_EQ(st.notifs, 0u);
+    EXPECT_EQ(st.waits, 0u);
+    EXPECT_EQ(st.peak_inflight, 1u);
+    EXPECT_EQ(st.submit_calls, 0u);
+    EXPECT_TRUE(st.errnos.empty());
+}
+
+// most recent first reuses the slot just released; round robin goes through every slot before any repeats
+TEST(ZcEgress, SlotOrderDecidesWhichFreeSlotIsNext) {
+    constexpr unsigned kSlots = 4, kN = 20;
+    for (const SlotOrder order : { SlotOrder::most_recent, SlotOrder::round_robin }) {
+        auto pair = make_pair();
+        ZcEgress eg(pair.a, kSlot, kSlots, EgressOp::sendmsg, order);
+        eg.collect_reuse_intervals();
+        std::vector<const uint8_t*> slots;
+        for (unsigned k = 0; k < kN; ++k) {
+            uint8_t* p = eg.reserve();
+            slots.push_back(p);
+            fill(p, k, 64);
+            ASSERT_TRUE(eg.commit(64));
+        }
+        const unsigned period = order == SlotOrder::most_recent ? 1 : kSlots;
+        EXPECT_EQ(std::set<const uint8_t*>(slots.begin(), slots.end()).size(), period);
+        for (unsigned k = period; k < kN; ++k) { EXPECT_EQ(slots[k], slots[k - period]) << "send " << k; }
+        // every use but each slot's first came exactly one period after that slot's previous use
+        const auto& reuse = eg.reuse_intervals();
+        EXPECT_EQ(reuse[period], kN - period);
+        uint64_t all = 0;
+        for (const uint64_t count : reuse) { all += count; }
+        EXPECT_EQ(all, kN - period);
+    }
+}
+
+// on the ring a slot stays busy until its completion is reaped, so a burst takes several slots
+TEST(ZcEgress, PeakInflightCountsSlotsBusyAtOnce) {
+    auto pair = make_pair();
+    constexpr unsigned kSlots = 8, kBurst = 5;
+    ZcEgress eg(pair.a, kSlot, kSlots, EgressOp::uring_copy);
+    for (unsigned k = 0; k < kBurst; ++k) {
+        fill(eg.reserve(), k, 64);
+        ASSERT_TRUE(eg.commit(64));
+    }
+    EXPECT_EQ(eg.stats().peak_inflight, kBurst);
+    EXPECT_TRUE(eg.drain(now_ns() + 2'000'000'000ULL));
+    EXPECT_EQ(eg.stats().submit_calls, 1u); // the five sends left in one io_uring_enter
+    EXPECT_EQ(eg.stats().completed, kBurst);
 }

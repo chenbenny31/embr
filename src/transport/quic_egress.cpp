@@ -5,6 +5,7 @@
 #include "quic_egress.hpp"
 #include <sys/socket.h>
 #include <sys/uio.h>
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <ctime>
@@ -23,10 +24,17 @@ uint64_t now_ns() {
 
 }
 
-ZcEgress::ZcEgress(int fd, size_t slot_size, unsigned slots)
-    : fd_(fd), slot_size_(slot_size), slots_(slots),
-      slab_(static_cast<uint64_t>(slots) * slot_size), free_(), inflight_(slots) {
+ZcEgress::ZcEgress(int fd, size_t slot_size, unsigned slots, EgressOp op, SlotOrder order)
+    : fd_(fd), slot_size_(slot_size), slots_(slots), op_(op), order_(order),
+      slab_(static_cast<uint64_t>(slots) * slot_size), free_(slots), last_use_(slots, 0), inflight_(slots) {
     if (slots == 0 || slot_size == 0) { throw std::invalid_argument("ZcEgress: empty pool"); }
+
+    // either order hands out slot 0 first, then 1, 2, ... while none has come back
+    for (unsigned k = 0; k < slots; ++k) {
+        free_[k] = order_ == SlotOrder::round_robin ? k : slots - 1 - k;
+    }
+    free_count_ = slots;
+    if (op_ == EgressOp::sendmsg) { return; } // no ring: each send is a system call of its own
 
     // one CQE per send plus ont NOTIF: size the ring for both
     // a rejected SQE must not strand the rest of the burst in the SQ
@@ -41,9 +49,6 @@ ZcEgress::ZcEgress(int fd, size_t slot_size, unsigned slots)
     // ENOMEM under a small memlock limit means the plain SEND_ZC path which pins per req
     iovec iov{ slab_.data(), slab_.size() };
     registered_ = (io_uring_register_buffers(&ring_, &iov, 1) == 0);
-
-    free_.reserve(slots);
-    for (unsigned i = slots; i-- > 0;) { free_.push_back(i); }
 }
 
 ZcEgress::~ZcEgress() {
@@ -56,22 +61,54 @@ ZcEgress::~ZcEgress() {
 }
 
 void ZcEgress::release(unsigned i) {
-    free_.push_back(i);
+    free_[(free_head_ + free_count_) % slots_] = i;
+    ++free_count_;
+}
+
+unsigned ZcEgress::take_free() {
+    --free_count_;
+    if (order_ == SlotOrder::most_recent) { return free_[(free_head_ + free_count_) % slots_]; }
+    const unsigned i = free_[free_head_];
+    free_head_ = (free_head_ + 1) % slots_;
+    return i;
 }
 
 uint8_t* ZcEgress::reserve() {
     if (reserved_ >= 0) { return slab_.data() + static_cast<size_t>(reserved_) * slot_size_; }
-    while (free_.empty()) {
+    while (free_count_ == 0) {
         if (err_ != 0) { return nullptr; } // ring latched an error: waiting here cannot end
         flush();
-        if (free_.empty()) {
+        if (free_count_ == 0) {
             ++stats_.waits;
             reap(true);
         }
     }
-    reserved_ = static_cast<int>(free_.back());
-    free_.pop_back();
+    reserved_ = static_cast<int>(take_free());
     return slab_.data() + static_cast<size_t>(reserved_) * slot_size_;
+}
+
+// the kernel has its copy when sendmsg returns, so the slot goes straight back to the free slots
+// errors as on the ring paths: a transient one is a lost datagram, anything else is latched
+bool ZcEgress::commit_sendmsg(unsigned i, uint8_t* slot, size_t n) {
+    iovec iov{ slot, n };
+    msghdr msg{};
+    msg.msg_iov = &iov;
+    msg.msg_iovlen = 1;
+    const ssize_t sent = ::sendmsg(fd_, &msg, 0);
+    release(i);
+    if (sent >= 0) {
+        ++stats_.completed;
+        stats_.completed_bytes += static_cast<uint64_t>(sent);
+        return true;
+    }
+    const int e = errno;
+    ++stats_.errnos[e];
+    if (e == ECONNREFUSED) { refused_ = true; }
+    if (e == EAGAIN || e == ENOBUFS || e == ENOMEM || e == ECONNREFUSED || e == ENETUNREACH
+        || e == EHOSTUNREACH || e == EMSGSIZE) { return true; }
+    ++stats_.errors;
+    if (err_ == 0) { err_ = e; }
+    return false;
 }
 
 bool ZcEgress::commit(size_t n) {
@@ -81,6 +118,20 @@ bool ZcEgress::commit(size_t n) {
 
     const unsigned i = static_cast<unsigned>(reserved_);
     uint8_t* slot = slab_.data() + static_cast<size_t>(i) * slot_size_;
+
+    // one use of a slot is one batch; how many batches ago the slot was last used says how warm it is
+    ++uses_;
+    if (!reuse_hist_.empty() && last_use_[i] != 0) {
+        ++reuse_hist_[std::min<uint64_t>(uses_ - last_use_[i], reuse_hist_.size() - 1)];
+    }
+    last_use_[i] = uses_;
+
+    if (op_ == EgressOp::sendmsg) {
+        reserved_ = -1;
+        ++stats_.sends;
+        stats_.peak_inflight = std::max(stats_.peak_inflight, 1u);
+        return commit_sendmsg(i, slot, n);
+    }
 
     io_uring_sqe* sqe = io_uring_get_sqe(&ring_);
     if (!sqe) {
@@ -96,9 +147,12 @@ bool ZcEgress::commit(size_t n) {
         }
     }
 
-    if (registered_) {
+    if (op_ == EgressOp::uring_copy) {
+        io_uring_prep_send(sqe, fd_, slot, n, 0); // its one CQE is final: the slot returns on it
+    } else if (registered_) {
         io_uring_prep_send_zc_fixed(sqe, fd_, slot, static_cast<unsigned>(n), 0,
                                     IORING_SEND_ZC_REPORT_USAGE, 0);
+        ++stats_.fixed;
     } else {
         io_uring_prep_send_zc(sqe, fd_, slot, static_cast<unsigned>(n), 0,
                               IORING_SEND_ZC_REPORT_USAGE);
@@ -109,14 +163,16 @@ bool ZcEgress::commit(size_t n) {
     inflight_[i] = Buffer(slot, n, [this, i](uint8_t*) { release(i); });
     reserved_ = -1;
     ++stats_.sends;
+    stats_.peak_inflight = std::max(stats_.peak_inflight, inflight());
     return true;
 }
 
 void ZcEgress::flush() {
+    if (!ring_up_) { return; }
     // submit by ring state: failed or partial submit leaves SQEs, the next flush must pick up
     while (io_uring_sq_ready(&ring_) > 0) {
         const int rv = io_uring_submit(&ring_);
-        if (rv > 0) { continue; }
+        if (rv > 0) { ++stats_.submit_calls; continue; }
         if (rv < 0 && rv != -EINTR && rv != -EAGAIN && err_ == 0) { err_ = -rv; }
         break; // transient: retried on the next flush
     }
@@ -124,6 +180,7 @@ void ZcEgress::flush() {
 }
 
 void ZcEgress::reap(bool wait) {
+    if (!ring_up_) { return; }
     io_uring_cqe* cqe = nullptr;
     if (wait) {
         if (io_uring_sq_ready(&ring_) > 0) { flush(); }
@@ -143,6 +200,9 @@ void ZcEgress::reap(bool wait) {
             if (res & IORING_NOTIF_USAGE_ZC_COPIED) { ++stats_.copied; }
             inflight_[i] = Buffer{}; // erased release -> free_.push_back(i)
         } else {
+            if (res >= 0) { ++stats_.completed; stats_.completed_bytes += static_cast<uint64_t>(res); }
+            else { ++stats_.errnos[-res]; }
+            if (flags & IORING_CQE_F_MORE) { ++stats_.more; }
             const bool refused = res == -ENOMEM || res == -ENOBUFS || res == -EAGAIN
                               || res == -EINVAL || res == -EOPNOTSUPP;
             if (res == -EINVAL || res == -EOPNOTSUPP) { unsupported_ = true; } // no SEND_ZC kernel
@@ -174,6 +234,7 @@ void ZcEgress::reap(bool wait) {
 }
 
 bool ZcEgress::drain(uint64_t dealine_ns) {
+    if (!ring_up_) { return inflight() == 0; }
     flush();
     while (inflight() > 0 && now_ns() < dealine_ns) {
         __kernel_timespec ts{ 0, 50'000'000 }; // 50 ms slices to satisfy the deadline

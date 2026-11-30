@@ -49,6 +49,8 @@ inline constexpr size_t QUIC_ZC_MIN_BYTES = 1200;
 // no more than the slots a connection has: on a path that holds packets a longer probe waits for them
 inline constexpr uint64_t QUIC_ZC_PROBE_SENDS = 3;
 // flow-control credit: at 4 MiB the sender ran out of it once per round trip, about 3 MiB each
+// EMBR_QUIC_STATS: the time ngtcp2 takes to write the packets of one batch in this many is recorded
+inline constexpr uint64_t QUIC_BUILD_SAMPLE_EVERY = 16;
 inline constexpr uint64_t QUIC_STREAM_WINDOW = 16 * 1024 * 1024;
 inline constexpr uint64_t QUIC_CONN_WINDOW = 2 * QUIC_STREAM_WINDOW;
 // asked for each direction: rmem_default holds ~157 packets, against bursts and an AEAD-bound receiver
@@ -86,7 +88,9 @@ public:
         uint64_t datagrams{0};
         uint64_t sends{0};
         uint64_t bytes{0};
-        uint64_t by_sendmsg{0}; // sends that left through sendmsg; the others went through SEND_ZC
+        uint64_t by_sendmsg{0}; // sends that left through sendmsg; the others went through the ring
+        uint64_t sendmsg_completed{0};       // sendmsg calls the kernel accepted
+        uint64_t sendmsg_completed_bytes{0}; // and their bytes
         unsigned largest{0};    // packets in the largest send
     };
     const SendStats& send_stats() const { return send_stats_; }
@@ -149,7 +153,15 @@ private:
     // without GSO a batch is always one packet and every path below is today's
     bool gso_{false};
     unsigned gso_segs_{QUIC_GSO_SEGS}; // EMBR_QUIC_GSO_SEGS
-    bool zc_always_{false}; // EMBR_QUIC_EGRESS=zc: every send through SEND_ZC
+    bool zc_always_{false}; // EMBR_QUIC_EGRESS=zc, uring-copy or pool-sendmsg: every send through the pool
+    // EMBR_QUIC_STATS only: bytes per send in 16-byte buckets, and nanoseconds per byte x100 that
+    // ngtcp2_conn_writev_stream took (framing, the copy into the slot and AEAD) for a sampled batch
+    bool stats_on_{false};
+    std::vector<uint64_t> send_bytes_hist_;
+    std::vector<uint64_t> build_hist_;
+    uint64_t batch_seq_{0};
+    bool build_sampled_{false};
+    uint64_t build_ns_{0};
     bool zc_copied_{false}; // the kernel copied the first SEND_ZC sends: sendmsg from here on
     std::vector<uint8_t> batch_buf_; // sendmsg mode with GSO
     uint8_t* batch_base_{nullptr};   // a SEND_ZC slot, batch_buf_ or packet_buf_

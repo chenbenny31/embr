@@ -736,6 +736,41 @@ TEST(QuicTransport, Egress_ZcModePutsEverySendThroughZc) {
     EXPECT_EQ(run.sender_zc_stats.sends, run.send.sends);
 }
 
+// EMBR_QUIC_EGRESS=uring-copy: every send of both ends through the ring as a plain SEND, none by SEND_ZC
+TEST(QuicTransport, Egress_UringCopyModeSendsThroughTheRingWithoutNotifs) {
+    if (sendmsg_mode()) { GTEST_SKIP() << "sendmsg mode"; }
+    ScopedEnv egress("EMBR_QUIC_EGRESS", "uring-copy");
+    const GsoRun run = run_gso_transfer();
+    EXPECT_TRUE(run.server_err.empty()) << run.server_err;
+    EXPECT_TRUE(run.intact);
+    if (!run.receiver_zc || !run.sender_zc) { GTEST_SKIP() << "no io_uring egress here"; }
+    EXPECT_EQ(run.send.by_sendmsg, 0u);
+    EXPECT_EQ(run.sender_zc_stats.sends, run.send.sends);
+    EXPECT_GT(run.sender_zc_stats.completed, 0u);
+    EXPECT_EQ(run.sender_zc_stats.notifs, 0u);
+    EXPECT_EQ(run.sender_zc_stats.more, 0u);
+    EXPECT_EQ(run.sender_zc_stats.fixed, 0u);
+    EXPECT_EQ(run.receiver_send.by_sendmsg, 0u);
+    EXPECT_EQ(run.receiver_zc_stats.notifs, 0u);
+}
+
+// EMBR_QUIC_EGRESS=pool-sendmsg: every send built in a pool slot and sent by sendmsg, with no ring
+TEST(QuicTransport, Egress_PoolSendmsgModeSendsEveryBatchFromThePool) {
+    if (sendmsg_mode()) { GTEST_SKIP() << "sendmsg mode"; }
+    ScopedEnv egress("EMBR_QUIC_EGRESS", "pool-sendmsg");
+    ScopedEnv order("EMBR_QUIC_SLOT_ORDER", "rr");
+    const GsoRun run = run_gso_transfer();
+    EXPECT_TRUE(run.server_err.empty()) << run.server_err;
+    EXPECT_TRUE(run.intact);
+    ASSERT_TRUE(run.sender_zc); // the pool needs no ring, so it is always there
+    EXPECT_EQ(run.send.by_sendmsg, 0u);
+    EXPECT_EQ(run.sender_zc_stats.sends, run.send.sends);
+    EXPECT_EQ(run.sender_zc_stats.completed, run.send.sends);
+    EXPECT_EQ(run.sender_zc_stats.notifs, 0u);
+    EXPECT_EQ(run.sender_zc_stats.submit_calls, 0u);
+    EXPECT_EQ(run.sender_zc_stats.peak_inflight, 1u);
+}
+
 // ── Socket buffers ────────────────────────────────────────────────────────────
 // a request within the kernel's ceiling is granted; one beyond it comes back as the ceiling
 TEST(QuicSocket, BuffersReportWhatTheKernelGranted) {

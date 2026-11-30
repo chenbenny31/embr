@@ -122,18 +122,46 @@ QuicTransport::~QuicTransport() {
     // EMBR_QUIC_STATS=1: one line per conn; datagrams/sends is the GSO batch size,
     // copied==0 is the proof that NIC read pages
     if (send_stats_.sends > 0 && std::getenv("EMBR_QUIC_STATS")) {
+        // the line reports the ring once it is quiet: every promised NOTIF is in, or inflight says how many are not
+        if (zc_) { zc_->drain(now_ns() + QUIC_CLOSE_LINER_NS); }
+        uint64_t completed = send_stats_.sendmsg_completed, completed_bytes = send_stats_.sendmsg_completed_bytes;
+        const char* mode = !zc_ ? "sendmsg" : zc_->op() == EgressOp::uring_copy ? "uring-copy"
+                         : zc_->op() == EgressOp::sendmsg ? "pool-sendmsg" : "zc";
         std::fprintf(stderr, "[quic-egress] mode=%s gso=%d datagrams=%llu sends=%llu bytes=%llu",
-            zc_ ? "zc" : "sendmsg", gso_ ? 1 : 0, (unsigned long long)send_stats_.datagrams,
+            mode, gso_ ? 1 : 0, (unsigned long long)send_stats_.datagrams,
             (unsigned long long)send_stats_.sends, (unsigned long long)send_stats_.bytes);
         if (zc_) {
             const auto& s = zc_->stats();
-            std::fprintf(stderr, " notifs=%llu copied=%llu fallback=%llu errors=%llu waits=%llu by_sendmsg=%llu registered=%d",
+            completed += s.completed;
+            completed_bytes += s.completed_bytes;
+            std::fprintf(stderr, " notifs=%llu copied=%llu fallback=%llu errors=%llu waits=%llu by_sendmsg=%llu registered=%d"
+                " fixed=%llu more=%llu inflight=%u order=%s pool=%u queue_depth=%u peak_inflight=%u submit_calls=%llu",
                 (unsigned long long)s.notifs, (unsigned long long)s.copied,
                 (unsigned long long)s.fallback, (unsigned long long)s.errors,
                 (unsigned long long)s.waits, (unsigned long long)send_stats_.by_sendmsg,
-                zc_->registered() ? 1 : 0);
+                zc_->registered() ? 1 : 0, (unsigned long long)s.fixed, (unsigned long long)s.more,
+                zc_->inflight(), zc_->order() == SlotOrder::round_robin ? "rr" : "mru", zc_->slots(),
+                zc_->queue_depth(), s.peak_inflight, (unsigned long long)s.submit_calls);
         }
-        std::fputc('\n', stderr);
+        // sends the kernel accepted, on whichever path: completed_bytes / completed is the size of a send
+        std::fprintf(stderr, " completed=%llu completed_bytes=%llu\n",
+            (unsigned long long)completed, (unsigned long long)completed_bytes);
+        // histograms as "bucket:count" for the buckets that are not empty
+        const auto print_hist = [](const char* name, const std::vector<uint64_t>& hist) {
+            std::fprintf(stderr, "[quic-hist] %s", name);
+            for (size_t i = 0; i < hist.size(); ++i) {
+                if (hist[i] != 0) { std::fprintf(stderr, " %zu:%llu", i, (unsigned long long)hist[i]); }
+            }
+            std::fputc('\n', stderr);
+        };
+        print_hist("send_bytes_div16", send_bytes_hist_);
+        print_hist("build_ns_per_byte_x100", build_hist_);
+        if (zc_) {
+            print_hist("reuse_interval", zc_->reuse_intervals());
+            std::fprintf(stderr, "[quic-errno]");
+            for (const auto& [e, count] : zc_->stats().errnos) { std::fprintf(stderr, " %d:%llu", e, (unsigned long long)count); }
+            std::fputc('\n', stderr);
+        }
     }
     // datagrams/reads is how many packets one recvmsg returned
     if (recv_stats_.reads > 0 && std::getenv("EMBR_QUIC_STATS")) {
@@ -310,13 +338,16 @@ ssize_t QuicTransport::write_stream(const uint8_t* base, size_t len) {
         ngtcp2_path_storage_zero(&ps);
         ngtcp2_pkt_info pi{};
 
+        uint8_t* const dest = begin_packet();
+        const ngtcp2_tstamp started = now_ns();
         const ngtcp2_ssize nwrite =
             ngtcp2_conn_writev_stream(conn_, &ps.path, &pi,
-                                      begin_packet(), QUIC_MAX_PKTLEN,
+                                      dest, QUIC_MAX_PKTLEN,
                                       &wdatalen,
                                       NGTCP2_WRITE_STREAM_FLAG_NONE,
                                       stream_id_,
-                                      &datav, 1, now_ns());
+                                      &datav, 1, started);
+        if (build_sampled_ && nwrite > 0) { build_ns_ += now_ns() - started; }
         if (nwrite < 0) {
             if (nwrite == NGTCP2_ERR_STREAM_DATA_BLOCKED) {
                 // pump for MAX_STREAM_DATA
@@ -643,11 +674,24 @@ void QuicTransport::init_egress() {
     const int df = IP_PMTUDISC_PROBE;
     ::setsockopt(udp_fd_, IPPROTO_IP, IP_MTU_DISCOVER, &df, sizeof(df));
 
-    // EMBR_QUIC_EGRESS, for experiments: sendmsg = no SEND_ZC at all, zc = every send through SEND_ZC
-    // unset, send_batch() chooses for each send
+    stats_on_ = std::getenv("EMBR_QUIC_STATS") != nullptr;
+    if (stats_on_) {
+        send_bytes_hist_.assign(65536 / 16 + 1, 0);
+        build_hist_.assign(1001, 0);
+    }
+
+    // EMBR_QUIC_EGRESS, for experiments: sendmsg = no pool and no ring at all; the other three send every
+    // batch from the slot pool: zc by SEND_ZC, uring-copy by a plain SEND through the same ring (the
+    // kernel copies), pool-sendmsg by sendmsg. Unset, send_batch() chooses for each send
+    // EMBR_QUIC_SLOT_ORDER=rr hands out the slot that has been free the longest, not the last one released
     const char* mode = std::getenv("EMBR_QUIC_EGRESS");
     if (mode && std::strcmp(mode, "sendmsg") == 0) { return; }
-    zc_always_ = mode && std::strcmp(mode, "zc") == 0;
+    const EgressOp op = mode && std::strcmp(mode, "uring-copy") == 0 ? EgressOp::uring_copy
+                      : mode && std::strcmp(mode, "pool-sendmsg") == 0 ? EgressOp::sendmsg : EgressOp::send_zc;
+    const char* slot_order = std::getenv("EMBR_QUIC_SLOT_ORDER");
+    const SlotOrder order = slot_order && std::strcmp(slot_order, "rr") == 0 ? SlotOrder::round_robin
+                                                                              : SlotOrder::most_recent;
+    zc_always_ = op != EgressOp::send_zc || (mode && std::strcmp(mode, "zc") == 0);
     try {
         // with GSO a slot holds a whole batch: fewer, larger slots, and the same slab whatever the batch size
         unsigned slots = gso_ ? (QUIC_ZC_GSO_PACKETS + gso_segs_ - 1) / gso_segs_ : QUIC_ZC_SLOTS;
@@ -655,9 +699,10 @@ void QuicTransport::init_egress() {
         if (const char* n = std::getenv("EMBR_QUIC_ZC_SLOTS")) {
             slots = static_cast<unsigned>(std::clamp(std::atoi(n), 1, 1024));
         }
-        zc_ = std::make_unique<ZcEgress>(udp_fd_, (gso_ ? gso_segs_ : 1u) * QUIC_MAX_PKTLEN, slots);
+        zc_ = std::make_unique<ZcEgress>(udp_fd_, (gso_ ? gso_segs_ : 1u) * QUIC_MAX_PKTLEN, slots, op, order);
         // unregistered SEND_ZC pins 8KiB per in-flight datagram against the same budget, use copy
-        if (!zc_->registered()) { zc_.reset(); }
+        if (op != EgressOp::sendmsg && !zc_->registered()) { zc_.reset(); }
+        if (zc_ && stats_on_) { zc_->collect_reuse_intervals(); }
     } catch (const std::exception&) {
         zc_.reset(); // no ring: sendmsg path
     }
@@ -698,6 +743,12 @@ QuicTransport::SendResult QuicTransport::send_batch() {
     if (pkts == 0) { return SendResult::ok; }
     ++send_stats_.sends;
     send_stats_.largest = std::max(send_stats_.largest, pkts);
+    if (stats_on_) {
+        ++send_bytes_hist_[std::min<size_t>(len / 16, send_bytes_hist_.size() - 1)];
+        if (build_ns_ > 0) { ++build_hist_[std::min<uint64_t>(build_ns_ * 100 / len, build_hist_.size() - 1)]; }
+        build_sampled_ = ++batch_seq_ % QUIC_BUILD_SAMPLE_EVERY == 0; // the batch that starts now
+        build_ns_ = 0;
+    }
 
     // the kernel cuts every send at the socket's UDP_SEGMENT: several packets need exactly their
     // size there, a single packet only needs to be no longer than it
@@ -736,7 +787,12 @@ QuicTransport::SendResult QuicTransport::send_batch() {
     msg.msg_iov = &iov;
     msg.msg_iovlen = 1;
 
-    if (::sendmsg(udp_fd_, &msg, 0) < 0) {
+    const ssize_t sent = ::sendmsg(udp_fd_, &msg, 0);
+    if (sent >= 0) {
+        ++send_stats_.sendmsg_completed;
+        send_stats_.sendmsg_completed_bytes += static_cast<uint64_t>(sent);
+    }
+    if (sent < 0) {
         if (errno == EAGAIN || errno == EWOULDBLOCK) { return SendResult::blocked; }
         // ICMP report about an earlier datagram: this one counts as lost, same errors recv tolerates
         // EMSGSIZE: longer than the link MTU, the answer the size probe is asking for
