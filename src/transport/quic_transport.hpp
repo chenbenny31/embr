@@ -169,7 +169,9 @@ private:
     size_t batch_seg_{0};            // size of the batch's first packet = its segment size
     unsigned batch_pkts_{0};
     size_t sock_seg_{0};             // UDP_SEGMENT the socket holds now, 0 = unset
+    size_t burst_bytes_{0}; // bytes generated since the last pacing update
     SendResult send_batch();
+    SendResult finish_burst();
     SendStats send_stats_;
 
     // ingress: read what the socket holds, feed every packet, then write the ACKs once

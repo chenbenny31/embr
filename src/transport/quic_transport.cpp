@@ -360,7 +360,7 @@ ssize_t QuicTransport::write_stream(const uint8_t* base, size_t len) {
         }
 
         if (nwrite == 0) {
-            // cwnd exhausted, not STREAM_DATA_BLOCKED
+            // congestion window exhausted or pacing deadline pending
             if (pump_once() != 0) { errno = ECONNABORTED; return -1; }
             continue;
         }
@@ -733,6 +733,17 @@ QuicTransport::SendResult QuicTransport::send_packet(size_t n) {
     if (batch_pkts_ == 0) { batch_seg_ = n; }
     batch_len_ += n;
     ++batch_pkts_;
+    burst_bytes_ += n;
+
+    // A pacing burst may span multiple GSO batches.
+#if NGTCP2_VERSION_NUM >= 0x011700
+    const size_t quantum = ngtcp2_conn_get_send_quantum2(conn_);
+#else
+    const size_t quantum = ngtcp2_conn_get_send_quantum(conn_);
+#endif
+    // Leave room for a full datagram or finish this burst.
+    if (burst_bytes_ + QUIC_MAX_PKTLEN > quantum) { return finish_burst(); }
+
     if (n < batch_seg_ || batch_pkts_ >= (gso_ ? gso_segs_ : 1u)) { return send_batch(); }
     return SendResult::ok;
 }
@@ -806,14 +817,24 @@ QuicTransport::SendResult QuicTransport::send_batch() {
     return SendResult::ok;
 }
 
+QuicTransport::SendResult QuicTransport::finish_burst() {
+    const SendResult sr = send_batch();
+    if (zc_) {
+        zc_->flush(); // one submit per burst
+        if (zc_->refused()) { refused_seen_ = true; } // the ring took the ICMP report instead of recvmsg
+        // pre-6.2 kernel: every SEND_ZC is EINVAL, stay on sendmsg
+        if (zc_->unsupported()) { zc_.reset(); }
+    }
+
+    if (burst_bytes_ != 0 && sr != SendResult::failed) {
+        ngtcp2_conn_update_pkt_tx_time(conn_, now_ns());
+        burst_bytes_ = 0;
+    }
+    return sr;
+}
+
 bool QuicTransport::flush_packets() {
-    const bool sent = send_batch() != SendResult::failed; // a blocked batch is loss, QUIC resends
-    if (!zc_) { return sent; } // sendmsg has sent each batch
-    zc_->flush(); // one submit per burst
-    if (zc_->refused()) { refused_seen_ = true; } // the ring took the ICMP report instead of recvmsg
-    // pre-6.2 kernel: every SEND_ZC is EINVAL, stay on sendmsg
-    if (zc_->unsupported()) { zc_.reset(); }
-    return sent;
+    return finish_burst() != SendResult::failed; // a blocked batch is loss, QUIC resends
 }
 
 // pops every block the peer acked, one call can cover several
