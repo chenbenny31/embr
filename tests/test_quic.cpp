@@ -656,6 +656,55 @@ static GsoRun run_gso_transfer(const size_t kLen = 1024 * 1024) {
     return run;
 }
 
+#ifdef EMBR_CHECK_QUIC_RETRY
+// run_gso_transfer sends on the test thread. Its peer has its own thread.
+struct RetryCheck {
+    static thread_local RetryCheck* active;
+    ngtcp2_conn* connection{};
+    int64_t stream{-1};
+    ngtcp2_vec pending{};
+    size_t zeros{};
+    size_t retries{};
+    RetryCheck() { active = this; }
+    ~RetryCheck() { active = nullptr; }
+};
+thread_local RetryCheck* RetryCheck::active = nullptr;
+
+extern "C" decltype(ngtcp2_conn_writev_stream_versioned) __real_ngtcp2_conn_writev_stream_versioned;
+extern "C" ngtcp2_ssize __wrap_ngtcp2_conn_writev_stream_versioned(
+    ngtcp2_conn* conn, ngtcp2_path* path, int version, ngtcp2_pkt_info* info,
+    uint8_t* dest, size_t capacity, ngtcp2_ssize* accepted, uint32_t flags,
+    int64_t stream, const ngtcp2_vec* data, size_t count, ngtcp2_tstamp now) {
+    auto* check = RetryCheck::active;
+    const bool offered = stream >= 0 && count == 1 && data && data->len;
+    if (check && check->pending.len) {
+        if (offered && conn == check->connection && stream == check->stream &&
+            data->base == check->pending.base && data->len == check->pending.len) {
+            ++check->retries;
+        }
+        check->pending = {};
+    }
+    const auto written = __real_ngtcp2_conn_writev_stream_versioned(
+        conn, path, version, info, dest, capacity, accepted, flags, stream, data, count, now);
+    if (check && offered && written == 0) {
+        ++check->zeros;
+        check->connection = conn;
+        check->stream = stream;
+        check->pending = *data;
+    }
+    return written;
+}
+
+TEST(QuicTransport, ZeroWrite_RetriesPendingStreamBeforeDrain) {
+    RetryCheck check;
+    const auto run = run_gso_transfer();
+    ASSERT_TRUE(run.server_err.empty()) << run.server_err;
+    ASSERT_TRUE(run.intact);
+    ASSERT_GT(check.zeros, 0u) << "This transfer did not exercise a zero return";
+    EXPECT_EQ(check.retries, check.zeros);
+}
+#endif
+
 // skipped when the suite runs with EMBR_QUIC_GSO=0 or the kernel has no UDP_SEGMENT
 TEST(QuicTransport, Gso_BatchesPacketsIntoFewerSends) {
     const GsoRun run = run_gso_transfer();

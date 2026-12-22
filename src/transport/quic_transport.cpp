@@ -360,8 +360,8 @@ ssize_t QuicTransport::write_stream(const uint8_t* base, size_t len) {
         }
 
         if (nwrite == 0) {
-            // congestion window exhausted or pacing deadline pending
-            if (pump_once() != 0) { errno = ECONNABORTED; return -1; }
+            // A control-only write here can mark the sender application-limited.
+            if (pump_input() != 0) { errno = ECONNABORTED; return -1; }
             continue;
         }
 
@@ -531,8 +531,7 @@ int QuicTransport::read_packets() {
     return static_cast<int>(packets);
 }
 
-// one read_packets -> drain_packets cycle
-int QuicTransport::pump_once(ngtcp2_tstamp until) {
+int QuicTransport::pump_input(ngtcp2_tstamp until) {
     if (closed_) { return -1; }
 
     // nothing written may sit unsent while this call waits
@@ -583,6 +582,11 @@ int QuicTransport::pump_once(ngtcp2_tstamp until) {
         }
     }
 
+    return 0;
+}
+
+int QuicTransport::pump_once(ngtcp2_tstamp until) {
+    if (pump_input(until) != 0) { return -1; }
     return drain_packets();
 }
 

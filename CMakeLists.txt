@@ -123,6 +123,14 @@ add_executable(embr_test
 )
 target_link_libraries(embr_test PRIVATE core tracker GTest::gtest_main Threads::Threads
         PkgConfig::NGTCP2 PkgConfig::NGTCP2_CRYPTO_WS PkgConfig::WOLFSSL)
+# Observe calls in the static transport archive from the test executable only.
+include(CheckLinkerFlag)
+check_linker_flag(CXX "LINKER:--wrap=ngtcp2_conn_writev_stream_versioned" EMBR_CAN_WRAP_QUIC)
+if(EMBR_CAN_WRAP_QUIC AND NOT BUILD_SHARED_LIBS)
+    target_link_options(embr_test PRIVATE "LINKER:--wrap=ngtcp2_conn_writev_stream_versioned")
+    target_compile_definitions(embr_test PRIVATE EMBR_CHECK_QUIC_RETRY)
+endif()
+
 include(GoogleTest)
 gtest_discover_tests(embr_test
         DISCOVERY_MODE PRE_TEST

@@ -214,7 +214,10 @@ private:
 
     void close_connection(int liberr); // fire-once, liberr==0 (app NO_ERROR), until unacked_ drains
 
-    // one read_packets -> drain_packets cycle, waiting for the socket only when it is empty; until caps the wait
+    // Flush, read and handle due timers. Leave the next write to the caller.
+    int pump_input(ngtcp2_tstamp until = UINT64_MAX);
+
+    // Also drain pending packets. The deadline caps the wait for input.
     int pump_once(ngtcp2_tstamp until = UINT64_MAX);
 
     int run_handshake();
