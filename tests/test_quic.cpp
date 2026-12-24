@@ -533,6 +533,43 @@ TEST(QuicTransport, SendFile_RecvFile_Aligned) {
     EXPECT_EQ(std::memcmp(src_buf.data(), dst_buf.data(), kLen), 0);
 }
 
+// the client reads a prefix and a file from the same stream, across the initial 2 MiB window
+TEST(QuicTransport, ClientCredit_ReadsPrefixThenFileLargerThanWindow) {
+    auto cert = make_temp_cert();
+    auto [listen_fd, port] = make_quic_listener();
+    auto dst = make_tempfile();
+    constexpr size_t len = 4 * 1024 * 1024 + 57;
+    std::vector<uint8_t> data(1 + len);
+    fill_pattern(data.data(), data.size());
+    std::string server_err;
+    std::jthread server([&] {
+        try {
+            auto t = quic_accept(listen_fd, cert.cert_path, cert.key_path);
+            uint8_t request;
+            recv_exact(*t, &request, 1);
+            send_exact(*t, data.data(), data.size());
+            recv_exact(*t, &request, 1);
+        } catch (const std::exception& e) {
+            server_err = e.what();
+        }
+    });
+
+    auto client = quic_connect("127.0.0.1", port);
+    uint8_t byte = 1;
+    send_exact(*client, &byte, 1);
+    recv_exact(*client, &byte, 1);
+    client->recv_file(dst.fd, 0, len);
+    send_exact(*client, &byte, 1);
+    server.join();
+    ::close(listen_fd);
+
+    ASSERT_TRUE(server_err.empty()) << server_err;
+    EXPECT_EQ(byte, data[0]);
+    std::vector<uint8_t> got(len);
+    ASSERT_EQ(::pread(dst.fd, got.data(), len, 0), static_cast<ssize_t>(len));
+    EXPECT_EQ(std::memcmp(got.data(), data.data() + 1, len), 0);
+}
+
 // ── Egress_ZcPathCarriesTransfer ──────────────────────────────────────────────
 // the suite also runs as a whole with EMBR_QUIC_EGRESS=sendmsg: tests of the SEND_ZC path skip there
 static bool sendmsg_mode() {

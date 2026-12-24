@@ -158,6 +158,7 @@ std::unique_ptr<Transport> quic_connect(const std::string& host, uint16_t port,
 
     ngtcp2_settings settings{};
     ngtcp2_settings_default(&settings);
+    settings.max_window = QUIC_STREAM_WINDOW; // let ngtcp2 grow connection credit up to one stream window
     settings.initial_ts = timestamp_ns();
     settings.handshake_timeout = QUIC_HANDSHAKE_TIMEOUT_NS;
     settings.log_printf = std::getenv("EMBR_QUIC_LOG") ? log_printf : nullptr;
@@ -176,7 +177,8 @@ std::unique_ptr<Transport> quic_connect(const std::string& host, uint16_t port,
     params.max_idle_timeout = 30 * NGTCP2_SECONDS;
     params.initial_max_stream_data_bidi_local = QUIC_STREAM_WINDOW;
     params.initial_max_stream_data_bidi_remote = QUIC_STREAM_WINDOW;
-    params.initial_max_data = QUIC_CONN_WINDOW;
+    qt->credit_on_read_ = true;
+    params.initial_max_data = QuicTransport::INITIAL_CREDIT;
     params.initial_max_streams_bidi = 1;
 
     // every ngtcp2_crypto_* entry is mandatory; omitting one fails the handshake silently

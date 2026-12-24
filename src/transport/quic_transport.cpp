@@ -173,6 +173,13 @@ QuicTransport::~QuicTransport() {
     if (udp_fd_ >= 0) { ::close(udp_fd_); }
 }
 
+bool QuicTransport::return_credit(size_t bytes) {
+    if (!credit_on_read_ || closed_ || !bytes) { return true; }
+    ngtcp2_conn_extend_max_offset(conn_, bytes);
+    // even a nonempty queue can fall short of the next read
+    return drain_packets() == 0;
+}
+
 // --- control plane ---
 ssize_t QuicTransport::send(const uint8_t* buf, size_t len) {
     if (closed_) {
@@ -204,6 +211,7 @@ ssize_t QuicTransport::recv(uint8_t* buf, size_t len) {
         std::memcpy(buf, recv_buf_.data(), n);
         recv_buf_.erase(recv_buf_.begin(),
                         recv_buf_.begin() + static_cast<ptrdiff_t>(n));
+        if (!return_credit(n)) { errno = EIO; return -1; }
         return static_cast<ssize_t>(n);
     }
 
@@ -283,14 +291,25 @@ void QuicTransport::recv_file(int file_fd, uint64_t offset, size_t len) {
     recv_dest_len_ = len;
     recv_dest_got_ = got;
 
+    size_t credited = 0;
     while (recv_dest_got_ < len) {
         if (closed_) {
             throw std::runtime_error("QuicTransport::recv_file: connection closed");
+        }
+        // one recv_file can span many windows
+        if (credit_on_read_ && recv_dest_got_ - credited >= INITIAL_CREDIT / 2) {
+            if (!return_credit(recv_dest_got_ - credited)) {
+                throw std::runtime_error("QuicTransport::recv_file: cannot return credit");
+            }
+            credited = recv_dest_got_;
         }
         // one read can hold the last bytes and the peer's close after them
         if (pump_once() != 0 && recv_dest_got_ < len) {
             throw std::runtime_error("QuicTransport::recv_file: pump failed");
         }
+    }
+    if (!return_credit(len - credited)) {
+        throw std::runtime_error("QuicTransport::recv_file: cannot return credit");
     }
 }
 
@@ -634,9 +653,8 @@ int QuicTransport::on_recv_stream_data(ngtcp2_conn* conn, uint32_t flags, int64_
         self->recv_buf_.insert(self->recv_buf_.end(), data + taken, data + datalen);
     }
 
-    // extend credit at ingest - recv_buf_ is ours
     ngtcp2_conn_extend_max_stream_offset(conn, stream_id, datalen);
-    ngtcp2_conn_extend_max_offset(conn, datalen);
+    if (!self->credit_on_read_) { ngtcp2_conn_extend_max_offset(conn, datalen); }
     return 0;
 }
 

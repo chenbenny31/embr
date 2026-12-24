@@ -131,7 +131,12 @@ private:
     bool closed_{false}; // close sent or silent teardown, set for every transition
     bool handshake_timed_out_{false}; // why closed_: the factories turn it into the error text
     bool refused_seen_{false}; // an ICMP port-unreachable came back at some point
+    bool credit_on_read_{false}; // client only, the server must keep accepting requests while sending
     std::vector<uint8_t> recv_buf_;
+
+    // leave room for a second file read while MAX_DATA crosses the link
+    static constexpr uint64_t INITIAL_CREDIT = 2 * 1024 * 1024;
+    bool return_credit(size_t bytes);
 
     // recv_file dest: on_recv_stream_data lands bytes here
     uint8_t* recv_dest_{nullptr};
