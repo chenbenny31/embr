@@ -260,8 +260,8 @@ bool already_complete(const std::string& out, const FileMeta& meta) {
 }
 
 // create the output for a fresh pull: a name the sender chose never replaces an existing file
-int open_fresh(const std::string& out, bool sender_named) {
-    const int flags = O_RDWR | O_CREAT | (sender_named ? O_EXCL : O_TRUNC);
+int open_fresh(const std::string& out, bool exclusive) {
+    const int flags = O_RDWR | O_CREAT | (exclusive ? O_EXCL : O_TRUNC);
     const int fd = ::open(out.c_str(), flags, 0664);
     if (fd < 0 && errno == EEXIST) {
         throw std::runtime_error("run_pull: " + out + " already exists and is a different file"
@@ -278,6 +278,21 @@ int open_fresh(const std::string& out, bool sender_named) {
 
 void run_pull(Transport& t, const std::string& output_path) {
     TransferStats stats("pull");
+    const char* mode = std::getenv("EMBR_VERIFY");
+    const bool receive_only = mode && std::string_view{mode} == "receive-only";
+    if (receive_only) {
+#ifndef EMBR_BENCH_RECEIVE_ONLY
+        throw std::runtime_error("receive-only requires a benchmark build");
+#else
+        const auto absent = [](const std::string& path) {
+            struct stat st{};
+            return ::lstat(path.c_str(), &st) < 0 && errno == ENOENT;
+        };
+        if (output_path.empty() || !absent(output_path) || !absent(PartialFile::path_for(output_path))) {
+            throw std::runtime_error("receive-only requires a fresh --out path without resume state");
+        }
+#endif
+    }
     // send HANDSHAKE
     send_msg(t, make_handshake(HandshakePayload{""}));
 
@@ -298,12 +313,12 @@ void run_pull(Transport& t, const std::string& output_path) {
     //   resume   - out is a partial download of this file: matching .embr.partial beside it
     //   complete - out already holds the whole file: nothing to transfer
     //   fresh    - anything else: create out and fetch every chunk
-    std::optional<ChunkManager> cm_opt = PartialFile::load(
+    std::optional<ChunkManager> cm_opt = receive_only ? std::nullopt : PartialFile::load(
         out, file_meta.chunk_hashes[0], file_meta.chunk_count, file_meta.file_size);
     const int resume_fd = cm_opt ? ::open(out.c_str(), O_RDWR) : -1;
     const bool resuming = resume_fd >= 0;
 
-    if (!resuming && already_complete(out, file_meta)) {
+    if (!receive_only && !resuming && already_complete(out, file_meta)) {
         send_msg(t, make_complete()); // ends the sender's request loop with zero requests
         stats.finish("already_complete");
         std::cout << "[pull] already complete - " << out
@@ -311,7 +326,7 @@ void run_pull(Transport& t, const std::string& output_path) {
         return;
     }
 
-    SocketFd fd{resuming ? resume_fd : open_fresh(out, output_path.empty())};
+    SocketFd fd{resuming ? resume_fd : open_fresh(out, receive_only || output_path.empty())};
     ChunkManager cm = resuming ? std::move(*cm_opt) : ChunkManager(file_meta.chunk_count);
 
     if (resuming) {
@@ -341,8 +356,8 @@ void run_pull(Transport& t, const std::string& output_path) {
     }
     send_msg(t, make_complete());
 
-    const unsigned threads = verify_threads();
-    if (transfer_stats_enabled()) {
+    const unsigned threads = receive_only ? 0 : verify_threads();
+    if (!receive_only && transfer_stats_enabled()) {
         std::fprintf(stderr, "[verify] resume=%d lanes=%u workers=%u\n",
                      resuming ? 1 : 0, sha256_lanes(), threads);
     }
@@ -383,9 +398,11 @@ void run_pull(Transport& t, const std::string& output_path) {
             stats.begin_chunk();
             t.recv_file(fd.get(), offset, chunk_len);
             stats.end_chunk(chunk_len);
-            verifier.submit(chunk_index);
-            record(verifier.take_finished());
-            verifier.rethrow_if_failed();
+            if (!receive_only) {
+                verifier.submit(chunk_index);
+                record(verifier.take_finished());
+                verifier.rethrow_if_failed();
+            }
 
             std::cout << "[pull] received " << chunk_index + 1
                       << "/" << file_meta.chunk_count << "\r" << std::flush;
@@ -399,7 +416,10 @@ void run_pull(Transport& t, const std::string& output_path) {
     verifier.rethrow_if_failed();
     std::cout << "\n";
 
-    if (cm.all_done()) {
+    if (receive_only) {
+        stats.finish("received");
+        std::cout << "[bench] received unverified file - " << out << "\n";
+    } else if (cm.all_done()) {
         PartialFile::remove(out);
         stats.finish("verified");
         std::cout << "[pull] transfer complete - saved to " << out << "\n";

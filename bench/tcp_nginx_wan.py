@@ -158,7 +158,8 @@ http {{
     for block in args.blocks:
         require(read() == "ping", "control mismatch")
         send("pong")
-        require(read() == "start", "block mismatch")
+        require(read() == ("start receive-only" if args.receive_only else "start"),
+                "block or verification mode mismatch")
         Path(".blob.embr.hash").unlink(missing_ok=True)
         with server(commands["tcp"], PORTS["tcp"]):
             record(block=block, case="prepare", hash_us=preparation("hashed"))
@@ -207,13 +208,15 @@ def receiver(args, send, read):
         send("ping")
         require(read() == "pong", "control mismatch")
         record(block=block, rtt_us=(time.monotonic_ns() - start) // 1000)
-        send("start")
+        send("start receive-only" if args.receive_only else "start")
         for case in order(block):
             path.unlink(missing_ok=True)
             require(read() == f"{block} {case}", "trial order mismatch")
+            external = case == "tcp" and args.receive_only
+            env = dict(os.environ, EMBR_VERIFY="receive-only") if external else None
             before = snapshot()
             start = time.monotonic_ns()
-            result = subprocess.run(commands[case], capture_output=True, text=True, timeout=60)
+            result = subprocess.run(commands[case], capture_output=True, text=True, timeout=60, env=env)
             elapsed = time.monotonic_ns() - start
             after = snapshot()
             send("done")
@@ -224,11 +227,15 @@ def receiver(args, send, read):
                 record(block=block, case=case, bytes=received["bytes"], seconds=received["seconds"])
             else:
                 extra = {}
-                if case == "tcp":
+                if external:
+                    require("phase=pull status=received " in result.stderr,
+                            "expected a fresh receive-only pull")
+                    extra["verification"] = "external"
+                elif case == "tcp":
                     log = result.stdout + result.stderr
                     verify = re.search(r"resume=0 lanes=(\d+) workers=(\d+)", log)
                     require(verify and "phase=pull status=verified" in log, "pull did not verify")
-                    extra.update(lanes=int(verify[1]), workers=int(verify[2]))
+                    extra.update(verification="internal", lanes=int(verify[1]), workers=int(verify[2]))
                 else:
                     require(result.stdout == "200 1", "expected one connection and HTTP 200")
                     extra["http"] = result.stdout
@@ -251,6 +258,8 @@ def main():
     parser.add_argument("role", choices=["sender", "receiver"])
     parser.add_argument("--peer", type=ipaddress.IPv4Address, help="sender IP, required on receiver")
     parser.add_argument("--smoke", action="store_true", help="one small block with sendfile tracing")
+    parser.add_argument("--receive-only", action="store_true",
+                        help="both hosts must opt in to checking embr output only after timing")
     parser.add_argument("--embr", type=Path, default=Path("build/embr"))
     parser.add_argument("--nic", default="ens5")
     parser.add_argument("--revision", required=True)
@@ -266,6 +275,7 @@ def main():
             del os.environ[key]
     record(date=datetime.now(timezone.utc).isoformat(), kernel=platform.release(),
            revision=args.revision, role=args.role, mib=args.mib, smoke=args.smoke,
+           receive_only=args.receive_only,
            tick_hz=os.sysconf("SC_CLK_TCK"), binary=digest(args.embr),
            script=digest(Path(__file__)), before=counters(args.nic))
     cwd = Path.cwd()
