@@ -1,0 +1,7 @@
+{"date":"2026-12-30T03:09:39.674086+00:00","kernel":"6.18.65-135.196.amzn2023.x86_64","revision":"56a4f49-dirty","role":"sender","mib":64,"smoke":true,"tick_hz":100,"binary":"da975c9356e0c38e0a5c4ba524c4b9bc0160ec37ba1fdc953ff74be5f2895c88","script":"dd5742bd1ea79089c8bbcaaec5a5a3d00164f752cbdfc6417b9826ac0675b6ff","before":{"bw_in_allowance_exceeded":0,"bw_out_allowance_exceeded":0,"pps_allowance_exceeded":0,"conntrack_allowance_exceeded":0,"linklocal_allowance_exceeded":0,"tx_bytes":2968866}}
+{"source":"253693efdabf4475a4bcf9b2f893a69572fc75bc5dbc6c6db08565347993f487"}
+{"block":1,"case":"prepare","hash_us":46584}
+{"block":1,"case":"iperf3","busy":[99059,99104]}
+{"block":1,"case":"tcp","busy":[99106,99111],"cached_us":844,"sndbuf_steps":0,"close":{"bytes":67108864,"srtt_us":13137,"cwnd_segments":2637,"mss":1448,"pmtu":9001,"total_retrans":505,"rwnd_limited_us":50000,"sndbuf_limited_us":30000,"min_rtt_us":12714,"snd_wnd":15858688,"notsent":404792,"delivery_bytes_per_sec":298447943,"sndbuf":4194304,"wmem_queued":4062494},"sendfile_bytes":67108864}
+{"block":1,"case":"nginx","busy":[99112,99120],"sendfile_bytes":67108864}
+{"finished":"2026-12-30T03:09:45.421555+00:00","after":{"bw_in_allowance_exceeded":0,"bw_out_allowance_exceeded":36,"pps_allowance_exceeded":0,"conntrack_allowance_exceeded":0,"linklocal_allowance_exceeded":0,"tx_bytes":1048350044}}

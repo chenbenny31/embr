@@ -1,0 +1,29 @@
+2026-12-30T03:01:09Z
+Single TCP stream, Virginia to Ohio, c5n.large to c5n.large. Settings fixed
+before the first EC2 transfer. Fresh destinations only. No fan-out or QUIC.
+Use the same 56a4f49-dirty source manifest as 2026-12-30-wan. No saved init
+profile. Linux schedules the client and the verifier on the available vCPUs.
+
+First do a small functional check and confirm sendfile use outside timing.
+For the benchmark use one random 1 GiB tmpfs source and a tmpfs destination.
+Do two warmup blocks, then ten timed blocks. Alternate which file transfer
+runs first. Include one reverse, single-flow, three-second iperf3 control
+per block, alternating its position before and after the two file transfers.
+No software rate limit. Same pair throughout.
+
+For each block measure the CPU time to make the embr chunk hashes separately.
+Bring up one prepared sender before each file transfer. Time the client from
+launch to exit and measure busy time from /proc/stat on each host. Include
+connection setup, receiver writes and the client's own verification. Require
+cached hashes on the timed push and the normal file check on pull. Use
+nginx HTTP/1.1 with sendfile enabled, curl writing the body with one connection.
+Require a successful exit, expected byte count and an independent SHA-256
+match after timing. Stop on failure, retain attempts and report exceptions.
+Record interface allowance counters and the control connection round trips.
+
+Primary comparison is median sender host CPU seconds per GiB, with paired
+counts. Also report receiver CPU, median per-run goodput, elapsed range and
+iperf3 received goodput. No pooling with the earlier six-way run. I expect
+nginx to use less sender CPU, and a smaller relative goodput difference than
+on loopback. Both predictions can fail. This tests two application pairs,
+not isolated TCP code or the effect of any one tuning change.

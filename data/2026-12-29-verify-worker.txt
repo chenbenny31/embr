@@ -1,0 +1,191 @@
+# Local functional comparison, 2026-12-29. One host on private loopback.
+# Working tree based on 56a4f49, Release build. Linux 7.3.11, Ryzen 9 9900X, tmpfs.
+# Binary SHA-256: 9b228afac6e007d745dc50d78cf08e0cac42f9eeab5584e0ef9875022352d395
+# Each case ran bench/bench.sh loopback with the same 1 GiB random file, a new output,
+# ROWS="embrtcp embrquicdef" RUNS=1 WARMUP=0 EMBR_STATS=1 PULL_CPUS=2,3 CACHE_DISCIPLINE=keep.
+# inline: EMBR_VERIFY=inline. worker: EMBR_VERIFY=thread EMBR_VERIFY_THREADS=1.
+# Round 0 was warmup. Rounds 1 through 6 alternated which case went first.
+# pull wall_us and cpu_us cover the receiver phase through verification, after connection setup.
+# The sending process shares the host. No individual thread was assigned to a specific CPU.
+# All outputs passed SHA-256 checks. No throughput claim for a real NIC.
+# round=0 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=495 data_end_us=286285 wall_us=289100 cpu_us=470141 cpu_s_per_gib=0.470141
+# round=0 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4701 data_end_us=655994 wall_us=658646 cpu_us=822354 cpu_s_per_gib=0.822354
+# round=0 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=427 data_end_us=419654 wall_us=422231 cpu_us=413589 cpu_s_per_gib=0.413589
+# round=0 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4722 data_end_us=906975 wall_us=909665 cpu_us=897913 cpu_s_per_gib=0.897913
+# round=1 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=384 data_end_us=430406 wall_us=433092 cpu_us=424917 cpu_s_per_gib=0.424917
+# round=1 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=6078 data_end_us=841977 wall_us=844637 cpu_us=833647 cpu_s_per_gib=0.833647
+# round=1 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=477 data_end_us=334542 wall_us=337220 cpu_us=521876 cpu_s_per_gib=0.521876
+# round=1 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=5319 data_end_us=708782 wall_us=711527 cpu_us=876171 cpu_s_per_gib=0.876171
+# round=2 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=397 data_end_us=284932 wall_us=287557 cpu_us=449081 cpu_s_per_gib=0.449081
+# round=2 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4423 data_end_us=725675 wall_us=728501 cpu_us=886060 cpu_s_per_gib=0.886060
+# round=2 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=365 data_end_us=429078 wall_us=431692 cpu_us=423749 cpu_s_per_gib=0.423749
+# round=2 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4615 data_end_us=884355 wall_us=886990 cpu_us=876629 cpu_s_per_gib=0.876629
+# round=3 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=497 data_end_us=440861 wall_us=443616 cpu_us=434480 cpu_s_per_gib=0.434480
+# round=3 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4516 data_end_us=894182 wall_us=897139 cpu_us=886322 cpu_s_per_gib=0.886322
+# round=3 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=398 data_end_us=305667 wall_us=308424 cpu_us=474071 cpu_s_per_gib=0.474071
+# round=3 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4544 data_end_us=703091 wall_us=705870 cpu_us=870070 cpu_s_per_gib=0.870070
+# round=4 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=392 data_end_us=291765 wall_us=294431 cpu_us=459368 cpu_s_per_gib=0.459368
+# round=4 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4298 data_end_us=671630 wall_us=674322 cpu_us=838808 cpu_s_per_gib=0.838808
+# round=4 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=373 data_end_us=462362 wall_us=465165 cpu_us=452937 cpu_s_per_gib=0.452937
+# round=4 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4736 data_end_us=847028 wall_us=849622 cpu_us=840447 cpu_s_per_gib=0.840447
+# round=5 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=370 data_end_us=451906 wall_us=454532 cpu_us=444803 cpu_s_per_gib=0.444803
+# round=5 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4357 data_end_us=896491 wall_us=899537 cpu_us=889227 cpu_s_per_gib=0.889227
+# round=5 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=448 data_end_us=311403 wall_us=314059 cpu_us=499047 cpu_s_per_gib=0.499047
+# round=5 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4532 data_end_us=752145 wall_us=754959 cpu_us=917526 cpu_s_per_gib=0.917526
+# round=6 mode=worker row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=534 data_end_us=302083 wall_us=305023 cpu_us=484984 cpu_s_per_gib=0.484984
+# round=6 mode=worker row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4915 data_end_us=753614 wall_us=756316 cpu_us=876209 cpu_s_per_gib=0.876209
+# round=6 mode=inline row=embrtcp
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=471 data_end_us=461536 wall_us=464260 cpu_us=455204 cpu_s_per_gib=0.455204
+# round=6 mode=inline row=embrquicdef
+[verify] resume=0 lanes=16 workers=0
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4736 data_end_us=899138 wall_us=901793 cpu_us=887977 cpu_s_per_gib=0.887977
+
+# Lane comparison, separate run on the same host, build, CPU mask and 1 GiB input.
+# One verification worker throughout. EMBR_VERIFY=thread EMBR_VERIFY_THREADS=1.
+# A scratch copy of the harness set EMBR_HASH_LANES to 1 or 16 on the pull only.
+# The mode in this section is that lane setting. Round 0 was warmup.
+# The two runs have separate baselines. Compare within a run.
+# round=0 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=400 data_end_us=276172 wall_us=278905 cpu_us=434515 cpu_s_per_gib=0.434515
+# round=0 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4691 data_end_us=717160 wall_us=720316 cpu_us=892027 cpu_s_per_gib=0.892027
+# round=0 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=377 data_end_us=272351 wall_us=489007 cpu_us=751164 cpu_s_per_gib=0.751164
+# round=0 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4795 data_end_us=695924 wall_us=696421 cpu_us=1105207 cpu_s_per_gib=1.105207
+# round=1 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=399 data_end_us=268571 wall_us=489313 cpu_us=748358 cpu_s_per_gib=0.748358
+# round=1 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4295 data_end_us=659948 wall_us=660398 cpu_us=1073038 cpu_s_per_gib=1.073038
+# round=1 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=381 data_end_us=267572 wall_us=270205 cpu_us=428534 cpu_s_per_gib=0.428534
+# round=1 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4516 data_end_us=663976 wall_us=666821 cpu_us=829126 cpu_s_per_gib=0.829126
+# round=2 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=416 data_end_us=262947 wall_us=265537 cpu_us=427686 cpu_s_per_gib=0.427686
+# round=2 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4598 data_end_us=706561 wall_us=709214 cpu_us=864559 cpu_s_per_gib=0.864559
+# round=2 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=491 data_end_us=270713 wall_us=486806 cpu_us=747672 cpu_s_per_gib=0.747672
+# round=2 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4442 data_end_us=742500 wall_us=742990 cpu_us=1150195 cpu_s_per_gib=1.150195
+# round=3 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=383 data_end_us=279865 wall_us=492035 cpu_us=761369 cpu_s_per_gib=0.761369
+# round=3 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=5624 data_end_us=699942 wall_us=700397 cpu_us=1113265 cpu_s_per_gib=1.113265
+# round=3 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=421 data_end_us=271515 wall_us=274130 cpu_us=433406 cpu_s_per_gib=0.433406
+# round=3 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4503 data_end_us=672118 wall_us=674824 cpu_us=838605 cpu_s_per_gib=0.838605
+# round=4 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=421 data_end_us=271736 wall_us=274470 cpu_us=436412 cpu_s_per_gib=0.436412
+# round=4 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4692 data_end_us=683358 wall_us=686083 cpu_us=846814 cpu_s_per_gib=0.846814
+# round=4 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=377 data_end_us=272344 wall_us=481327 cpu_us=744279 cpu_s_per_gib=0.744279
+# round=4 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4837 data_end_us=698963 wall_us=699424 cpu_us=1112017 cpu_s_per_gib=1.112017
+# round=5 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=512 data_end_us=271389 wall_us=487630 cpu_us=748481 cpu_s_per_gib=0.748481
+# round=5 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4669 data_end_us=696540 wall_us=696994 cpu_us=1088611 cpu_s_per_gib=1.088611
+# round=5 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=401 data_end_us=287864 wall_us=290667 cpu_us=460350 cpu_s_per_gib=0.460350
+# round=5 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4555 data_end_us=673233 wall_us=675943 cpu_us=837046 cpu_s_per_gib=0.837046
+# round=6 mode=16 row=embrtcp
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=446 data_end_us=256514 wall_us=259450 cpu_us=433076 cpu_s_per_gib=0.433076
+# round=6 mode=16 row=embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4757 data_end_us=688518 wall_us=691160 cpu_us=848274 cpu_s_per_gib=0.848274
+# round=6 mode=1 row=embrtcp
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=505 data_end_us=347054 wall_us=495454 cpu_us=789193 cpu_s_per_gib=0.789193
+# round=6 mode=1 row=embrquicdef
+[verify] resume=0 lanes=1 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=4484 data_end_us=662678 wall_us=663190 cpu_us=1083878 cpu_s_per_gib=1.083878
+
+# Receiver host UDP RcvbufErrors deltas during each QUIC pull, including warmups.
+# Run mode and value in rounds 0, 1, 2, 3, 4, 5, 6 respectively.
+# control inline  16 10 17 24 13 29 19
+# control worker  7 8 4 19 8 55 29
+# lanes 1  16 8 10 10 12 8 6
+# lanes 16  7 11 4 4 5 18 10

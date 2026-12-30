@@ -16,7 +16,8 @@ holds what they were computed from.
 
 ## Machine
 
-The AWS hosts of `2026-11-22-wan/` are described in its `env.sender.txt` and `env.receiver.txt`.
+The November 22 and December 30 WAN directories each contain `env.sender.txt` and `env.receiver.txt` describing the AWS hosts. The six-way run and the [nginx comparison](wan-nginx-2026-12-30.md) used separate pairs in the same two regions.
+The December 30 [loopback comparison](2026-12-30-tcp-nginx/environment.txt) used Linux 7.3.11 on the Fedora desktop.
 Everything else: Fedora desktop, kernel 7.3.3-300.fc45, AMD Ryzen 9 9900X (12 cores, L1d 48 KiB and L2 1 MiB
 per core, L3 64 MiB), `ulimit -l` 8192 KiB, `rmem_max`/`wmem_max` 4 MiB. Release build,
 wolfSSL 5.9.2, ngtcp2 1.26.0.
@@ -25,6 +26,9 @@ wolfSSL 5.9.2, ngtcp2 1.26.0.
 
 | Directory | What | Backs | Command |
 |---|---|---|---|
+| `2026-12-30-wan-nginx/` | One client on a second Virginia–Ohio EC2 pair. Prepared embr TCP, nginx with sendfile, iperf3 and separate hash preparation. Same [source manifest](2026-12-30-wan/manifest.txt) as the six-way run, plus the [two-host harness](../bench/tcp_nginx_wan.py). | [Results and replay](wan-nginx-2026-12-30.md) | [Two-host setup](../docs/experiments.md#two-ec2-hosts) |
+| `2026-12-30-tcp-nginx/` | Single-client loopback on a Ryzen 9 9900X. embr TCP, nginx HTTP/1.1, iperf3, hash preparation and verifier placement. Same dirty `56a4f49` source inputs as the December WAN build, plus the [local harness](../bench/tcp_nginx.py). | [Results and replay](tcp-nginx-2026-12-30.md) | [Local setup](../docs/experiments.md#loopback-and-verifier-placement) |
+| `2026-12-30-wan/` | Two EC2 `c5n.large` hosts, Virginia to Ohio. Six tools, fresh 1 GiB transfers and retries with 512 MiB saved. `56a4f49` plus local changes to the verifier, CLI, TCP, QUIC and harness listed in [build.txt](2026-12-30-wan/build.txt). | [Results and replay](wan-2026-12-30.md) | `PASSES="fresh retry" RUNS=10 WARMUP=2 RETRY_MIB=512 CACHE_DISCIPLINE=keep bash bench/wan.sh` with [these settings](2026-12-30-wan/plan.txt) |
 | `2026-11-24-file-io-and-connections/` | Whether the file end limits a QUIC transfer, asked before building an io_uring read-ahead / write-behind pipeline: source warm and cold, output on tmpfs and on an NVMe disk, 1 GiB (n = 5) and 16 GiB (n = 3) (`disk.txt`); and 1, 2 and 4 independent transfers at once as the most that more than one connection could give (`connections.txt`). Loopback, defaults | "Reading ahead and writing behind: the kernel already does both" below | `SCRATCH=<dir> bash harness/disk.sh 5 "label\|source\|output\|cold" ...`; `SCRATCH=<dir> FILE=<1 GiB file> bash harness/pairs.sh 5 1 2 4` |
 | `2026-11-24-resume-check/` | How long a pull takes to find that the output is already complete, or to check a partial download before resuming it: one chunk at a time on one thread against sets of lanes on several threads (`check-times.txt`; 1 GiB, 1 GiB on two CPUs, 4 GiB; with and without SHA extensions). `638191f` against the tree with the change | section below | `harness/checkbench.sh` |
 | `2026-11-23-sender-stall/` | What `wolfSSL_EVP_CipherInit` at 14% of the sender really is: the sender profiled with precise and with ordinary cycle sampling (`sender-profile.txt`), the next packet's source bytes prefetched and the file mapping populated (`prefetch.txt`), and the receiving thread's profile (`receiver-thread-profile.txt`). `638191f` plus `harness/experiment.patch` | section below | `harness/prof.sh`, `harness/prof-pull.sh`, `harness/capbench.sh` |

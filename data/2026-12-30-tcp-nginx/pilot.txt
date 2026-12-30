@@ -1,0 +1,10 @@
+# End 2026-12-30 02:43:07 UTC | Linux 7.3.11-300.fc45.x86_64 | 56a4f49-dirty | Release
+# Isolated loopback, tmpfs, one connection, sender 2, receiver 6/7, sibling 18. 64 MiB smoke test, reverse iperf3 byte count, excluded.
+block,case,bytes,wall_s,sender_s,receiver_s,prepare_s,worker_cpu,placed_ms,worker_sample_s,verified
+1,prepare,67108864,,,,0.015416,,,,
+1,same,67108864,0.033781008,0.002651459,0.032255,1.8e-05,6,2.837,0.012051903,yes
+1,tcp,67108864,0.022541591,0.003487017,0.029895,1.8e-05,,,,yes
+1,iperf3,67108864,1.001049,,,,,,,n/a
+1,sibling,67108864,0.025037936,0.003058264,0.031458,1.9e-05,18,2.741,0.009923442,yes
+1,nginx,67108864,0.021484814,0.002675226,0.019787,,,,,yes
+1,separate,67108864,0.022321106,0.002776251,0.028534,1.8e-05,7,2.822,0.009937956,yes

@@ -1,0 +1,48 @@
+# warmup1_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=130392 data_end_us=3310918 wall_us=3318093 cpu_us=3493753 cpu_s_per_gib=3.493753
+[quic-ingress] gro=1 datagrams=827105 reads=28927 bytes=1112665825
+# warmup2_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=145456 data_end_us=3060247 wall_us=3067599 cpu_us=3541264 cpu_s_per_gib=3.541264
+[quic-ingress] gro=1 datagrams=827145 reads=29622 bytes=1112667785
+# run3_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=138459 data_end_us=3266516 wall_us=3273658 cpu_us=3509542 cpu_s_per_gib=3.509542
+[quic-ingress] gro=1 datagrams=826927 reads=29254 bytes=1112656783
+# run4_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=145242 data_end_us=3263099 wall_us=3270281 cpu_us=3509541 cpu_s_per_gib=3.509541
+[quic-ingress] gro=1 datagrams=827442 reads=28531 bytes=1112685502
+# run5_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=143599 data_end_us=2929665 wall_us=2936834 cpu_us=3530783 cpu_s_per_gib=3.530783
+[quic-ingress] gro=1 datagrams=826976 reads=28660 bytes=1112659247
+# run6_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=132287 data_end_us=2867619 wall_us=2874679 cpu_us=3514427 cpu_s_per_gib=3.514427
+[quic-ingress] gro=1 datagrams=827103 reads=29510 bytes=1112667042
+# run7_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=144117 data_end_us=3456309 wall_us=3463548 cpu_us=3489230 cpu_s_per_gib=3.489230
+[quic-ingress] gro=1 datagrams=827326 reads=29124 bytes=1112679752
+# run8_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=128972 data_end_us=2936542 wall_us=2943644 cpu_us=3514069 cpu_s_per_gib=3.514069
+[quic-ingress] gro=1 datagrams=827039 reads=29123 bytes=1112662124
+# run9_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=111497 data_end_us=2816197 wall_us=2823328 cpu_us=3505069 cpu_s_per_gib=3.505069
+[quic-ingress] gro=1 datagrams=826830 reads=28840 bytes=1112652081
+# run10_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=148785 data_end_us=2981008 wall_us=2988197 cpu_us=3476373 cpu_s_per_gib=3.476373
+[quic-ingress] gro=1 datagrams=827359 reads=29378 bytes=1112678776
+# run11_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=123784 data_end_us=3420824 wall_us=3427894 cpu_us=3514714 cpu_s_per_gib=3.514714
+[quic-ingress] gro=1 datagrams=827052 reads=29805 bytes=1112663764
+# run12_embrquicdef
+[verify] resume=0 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=1073741824 data_begin_us=140056 data_end_us=3263656 wall_us=3270570 cpu_us=3475811 cpu_s_per_gib=3.475811
+[quic-ingress] gro=1 datagrams=827427 reads=28576 bytes=1112684587

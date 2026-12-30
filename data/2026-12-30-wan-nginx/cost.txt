@@ -1,0 +1,26 @@
+Estimated AWS usage in USD, 2026-12-30 UTC. No billing data queried.
+Two c5n.large Linux On-Demand instances in separate regions.
+
+Region      Launched   Termination requested
+us-east-1   02:57:27   03:13:59
+us-east-2   02:57:26   03:13:59
+
+Rates from the earlier 2026-12-30-wan/cost.txt price check.
+Per host-hour, $0.108 for the instance, $0.005 for public IPv4 and
+12 GiB of gp3 at $0.080 per GB-month prorated over 730 hours.
+Total for 0.5517 host-hours through termination requests is about $0.063.
+
+Outbound bytes on ens5, from the first and last entries of each log
+  smoke  sender       1045381178
+  smoke  receiver        1944912
+  main   sender      36993176995
+  main   receiver       52800994
+
+Total 38,093,304,079 bytes. At $0.01 per GB this comes to $0.355 to $0.381
+depending on units. These are interface counters, a proxy for transfer
+charges. They include other traffic during each run and omit setup,
+shutdown lag, taxes and credits. Estimated total $0.42 to $0.44.
+
+After termination, the run tag matched zero active instances, volumes,
+security groups, network interfaces and elastic addresses in both regions.
+

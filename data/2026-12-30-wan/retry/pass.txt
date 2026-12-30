@@ -1,0 +1,7 @@
+pass: retry
+rows: embrtcp embrquicdef nc scp rsync rsync-whole
+receiver env: TRANSFER_CASE=retry EMBR_STATS=1
+sender env: none
+runs: 10  warmup: 2  file_size_gb: 1
+started: 2026-12-30T01:34:41Z
+finished: 2026-12-30T01:46:31Z  receiver exit status: 0

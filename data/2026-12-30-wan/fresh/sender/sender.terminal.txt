@@ -1,0 +1,21 @@
+[bench 01:23:32] local sockbuf ok: rmem_max=4194304 wmem_max=4194304
+[bench 01:23:32] local sendzc ok: kernel=6.18.65-135.196.amzn2023.x86_64 memlock=unlimitedKiB
+[bench 01:23:32] generating 1GB random file -> /tmp/bench_wan.bin
+
+334495744 bytes (334 MB, 319 MiB) copied, 1 s, 334 MB/s
+684720128 bytes (685 MB, 653 MiB) copied, 2 s, 342 MB/s
+1034944512 bytes (1.0 GB, 987 MiB) copied, 3 s, 345 MB/s
+1024+0 records in
+1024+0 records out
+1073741824 bytes (1.1 GB, 1.0 GiB) copied, 3.11252 s, 345 MB/s
+[bench 01:23:38] file 1.0G  sha256=8fb667eb62080584d58c034922f534b08a6f4c62ef211d079358df26e526ab76
+[bench 01:23:39] serving: embrtcp embrquicdef nc scp rsync rsync-whole — tcp:10007 nc:9999 quic udp: 10012 (pids 65249 65252 65258) zc_slots=default
+[bench 01:23:39] Ctrl-C when the receiver is done — the sender summary prints on exit
+[bench 01:34:40] === sender summary (median over completed pushes, warmups excluded) ===
+
+row           | n      | user s   | sys s
+embrtcp       | 10     | 0.0050   | 0.1500
+embrquicdef   | 10     | 1.4100   | 0.5950
+
+embrquicdef egress over 12 connections: datagrams=9938538 sends=243446 bytes=13369258867 notifs=209898 copied=0 fallback=0 errors=0 waits=639 by_sendmsg=33548 fixed=209898 more=209898 inflight=0 order=0 pool=36 queue_depth=96 ring_flags=0 peak_inflight=36 submit_calls=209898 completed=243446 completed_bytes=13369258867 (40.8 datagrams per send, copied 0.0% of 209898 SEND_ZC sends, 1345 bytes per datagram)
+[bench 01:34:40] raw per-push lines in $RUNS/2026-12-30-six/fresh/push.<row>; embrquic sys vs embrquicsm sys = SEND_ZC saving per GiB

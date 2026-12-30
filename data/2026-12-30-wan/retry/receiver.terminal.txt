@@ -1,0 +1,218 @@
+[bench 01:34:45] ssh ok: ec2-user@SENDER
+[bench 01:34:45] tcp port ok: 10007 (embrtcp)
+[bench 01:34:45] tcp port ok: 9999 (nc)
+[bench 01:34:45] local sockbuf ok: rmem_max=4194304 wmem_max=4194304
+[bench 01:34:46] remote sockbuf ok: rmem_max=4194304 wmem_max=4194304
+[bench 01:34:46] local sendzc ok: kernel=6.18.65-135.196.amzn2023.x86_64 memlock=unlimitedKiB
+[bench 01:34:47] remote sendzc ok: kernel=6.18.65-135.196.amzn2023.x86_64 memlock=unlimitedKiB
+[bench 01:34:47] RECEIVER — ec2-user@SENDER — fetching source size+hash...
+[bench 01:34:50] expected 1073741824 bytes  sha256=8fb667eb62080584d58c034922f534b08a6f4c62ef211d079358df26e526ab76
+[bench 01:34:54] === warmup1 (1/12) ===
+warmup1_embrtcp wall=0:01.56 sec=1.56 gbps=2.75 user=0.59s sys=0.72s rss=41448KB host_cpu=1.48s host_irq=0.32s sender_cpu=0.46s sender_irq=0.27s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6200
+warmup1_embrquicdef wall=0:01.81 sec=1.81 gbps=2.37 user=1.35s sys=0.80s rss=44556KB host_cpu=2.32s host_irq=0.26s sender_cpu=1.25s sender_irq=0.18s udp_drops=21 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3000
+warmup1_nc wall=0:03.70 sec=3.7 gbps=1.16 user=0.22s sys=1.34s rss=9824KB host_cpu=1.81s host_irq=0.43s sender_cpu=1.56s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=3.1200
+warmup1_scp wall=0:06.54 sec=6.54 gbps=0.66 user=0.77s sys=1.85s rss=11176KB host_cpu=3.05s host_irq=0.69s sender_cpu=3.37s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.2400
+warmup1_rsync wall=0:11.42 sec=11.42 gbps=0.38 user=0.65s sys=1.45s rss=14360KB host_cpu=2.24s host_irq=0.47s sender_cpu=12.29s sender_irq=0.55s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2000
+warmup1_rsync-whole wall=0:07.39 sec=7.39 gbps=0.58 user=1.18s sys=1.64s rss=10720KB host_cpu=3.22s host_irq=0.79s sender_cpu=3.30s sender_irq=0.65s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6400
+[bench 01:35:51] === warmup2 (2/12) ===
+warmup2_embrtcp wall=0:01.38 sec=1.38 gbps=3.11 user=0.61s sys=0.66s rss=41428KB host_cpu=1.45s host_irq=0.34s sender_cpu=0.46s sender_irq=0.30s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.5400
+warmup2_embrquicdef wall=0:01.76 sec=1.76 gbps=2.44 user=1.35s sys=0.79s rss=44224KB host_cpu=2.30s host_irq=0.26s sender_cpu=1.15s sender_irq=0.16s udp_drops=19 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+warmup2_nc wall=0:05.04 sec=5.04 gbps=0.85 user=0.29s sys=1.01s rss=9908KB host_cpu=1.62s host_irq=0.35s sender_cpu=1.26s sender_irq=0.40s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.6000
+warmup2_scp wall=0:07.30 sec=7.3 gbps=0.59 user=0.95s sys=1.89s rss=10356KB host_cpu=3.16s host_irq=0.70s sender_cpu=3.01s sender_irq=0.45s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6800
+warmup2_rsync wall=0:11.42 sec=11.42 gbps=0.38 user=0.96s sys=1.18s rss=14348KB host_cpu=2.81s host_irq=0.46s sender_cpu=12.49s sender_irq=0.39s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2800
+warmup2_rsync-whole wall=0:07.07 sec=7.07 gbps=0.61 user=1.10s sys=1.73s rss=10936KB host_cpu=3.27s host_irq=0.77s sender_cpu=2.91s sender_irq=0.46s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6600
+[bench 01:36:49] === run3 (3/12) ===
+run3_embrtcp wall=0:01.47 sec=1.47 gbps=2.92 user=0.60s sys=0.72s rss=41444KB host_cpu=1.44s host_irq=0.26s sender_cpu=0.34s sender_irq=0.18s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6400
+run3_embrquicdef wall=0:01.99 sec=1.99 gbps=2.16 user=1.45s sys=0.68s rss=44340KB host_cpu=2.44s host_irq=0.30s sender_cpu=1.18s sender_irq=0.18s udp_drops=17 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2600
+run3_nc wall=0:04.22 sec=4.22 gbps=1.02 user=0.18s sys=1.21s rss=10016KB host_cpu=1.55s host_irq=0.43s sender_cpu=1.46s sender_irq=0.34s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7800
+run3_scp wall=0:07.32 sec=7.32 gbps=0.59 user=1.06s sys=1.91s rss=10516KB host_cpu=2.92s host_irq=0.62s sender_cpu=3.41s sender_irq=0.54s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.9400
+run3_rsync wall=0:11.25 sec=11.25 gbps=0.38 user=0.74s sys=1.37s rss=13920KB host_cpu=2.40s host_irq=0.37s sender_cpu=12.07s sender_irq=0.44s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2200
+run3_rsync-whole wall=0:07.38 sec=7.38 gbps=0.58 user=1.09s sys=1.96s rss=13300KB host_cpu=3.58s host_irq=0.77s sender_cpu=3.23s sender_irq=0.61s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.1000
+[bench 01:37:47] === run4 (4/12) ===
+run4_embrtcp wall=0:01.56 sec=1.56 gbps=2.75 user=0.49s sys=0.76s rss=41624KB host_cpu=1.45s host_irq=0.34s sender_cpu=0.32s sender_irq=0.18s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.5000
+run4_embrquicdef wall=0:01.79 sec=1.79 gbps=2.40 user=1.31s sys=0.83s rss=46968KB host_cpu=2.30s host_irq=0.27s sender_cpu=1.25s sender_irq=0.19s udp_drops=6 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run4_nc wall=0:04.04 sec=4.04 gbps=1.06 user=0.23s sys=1.19s rss=9852KB host_cpu=1.86s host_irq=0.64s sender_cpu=1.63s sender_irq=0.47s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.8400
+run4_scp wall=0:07.63 sec=7.63 gbps=0.56 user=0.88s sys=1.76s rss=11056KB host_cpu=3.15s host_irq=0.91s sender_cpu=3.18s sender_irq=0.61s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.2800
+run4_rsync wall=0:11.45 sec=11.45 gbps=0.38 user=0.73s sys=1.41s rss=15024KB host_cpu=2.51s host_irq=0.40s sender_cpu=12.20s sender_irq=0.39s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2800
+run4_rsync-whole wall=0:07.30 sec=7.3 gbps=0.59 user=1.10s sys=1.98s rss=10688KB host_cpu=3.16s host_irq=0.65s sender_cpu=3.56s sender_irq=0.63s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.1600
+[bench 01:38:45] === run5 (5/12) ===
+run5_embrtcp wall=0:02.49 sec=2.49 gbps=1.72 user=0.56s sys=0.56s rss=41572KB host_cpu=1.31s host_irq=0.25s sender_cpu=0.20s sender_irq=0.06s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.2400
+run5_embrquicdef wall=0:01.82 sec=1.82 gbps=2.36 user=1.34s sys=0.81s rss=47128KB host_cpu=2.29s host_irq=0.24s sender_cpu=1.23s sender_irq=0.19s udp_drops=1 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3000
+run5_nc wall=0:04.03 sec=4.03 gbps=1.07 user=0.28s sys=1.13s rss=9888KB host_cpu=1.74s host_irq=0.52s sender_cpu=1.40s sender_irq=0.37s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.8200
+run5_scp wall=0:07.23 sec=7.23 gbps=0.59 user=0.98s sys=1.91s rss=11004KB host_cpu=3.16s host_irq=0.69s sender_cpu=3.42s sender_irq=0.55s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7800
+run5_rsync wall=0:11.31 sec=11.31 gbps=0.38 user=0.73s sys=1.40s rss=14368KB host_cpu=2.36s host_irq=0.55s sender_cpu=12.06s sender_irq=0.45s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2600
+run5_rsync-whole wall=0:07.18 sec=7.18 gbps=0.60 user=0.92s sys=1.93s rss=10944KB host_cpu=3.17s host_irq=0.77s sender_cpu=3.19s sender_irq=0.67s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7000
+[bench 01:39:44] === run6 (6/12) ===
+run6_embrtcp wall=0:01.59 sec=1.59 gbps=2.70 user=0.61s sys=0.58s rss=41460KB host_cpu=1.42s host_irq=0.32s sender_cpu=0.40s sender_irq=0.22s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.3800
+run6_embrquicdef wall=0:01.81 sec=1.81 gbps=2.37 user=1.31s sys=0.83s rss=46292KB host_cpu=2.26s host_irq=0.27s sender_cpu=1.16s sender_irq=0.15s udp_drops=3 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run6_nc wall=0:04.13 sec=4.13 gbps=1.04 user=0.20s sys=1.22s rss=9852KB host_cpu=1.81s host_irq=0.59s sender_cpu=1.47s sender_irq=0.43s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.8400
+run6_scp wall=0:07.26 sec=7.26 gbps=0.59 user=0.77s sys=1.90s rss=11216KB host_cpu=3.01s host_irq=0.71s sender_cpu=3.33s sender_irq=0.63s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.3400
+run6_rsync wall=0:11.44 sec=11.44 gbps=0.38 user=0.74s sys=1.40s rss=14356KB host_cpu=2.65s host_irq=0.47s sender_cpu=12.32s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2800
+run6_rsync-whole wall=0:07.63 sec=7.63 gbps=0.56 user=1.21s sys=1.93s rss=10692KB host_cpu=3.58s host_irq=0.75s sender_cpu=3.03s sender_irq=0.53s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.2800
+[bench 01:40:42] === run7 (7/12) ===
+run7_embrtcp wall=0:01.52 sec=1.52 gbps=2.83 user=0.57s sys=0.75s rss=41528KB host_cpu=1.46s host_irq=0.42s sender_cpu=0.36s sender_irq=0.20s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6400
+run7_embrquicdef wall=0:01.85 sec=1.85 gbps=2.32 user=1.36s sys=0.77s rss=44416KB host_cpu=2.38s host_irq=0.30s sender_cpu=1.12s sender_irq=0.12s udp_drops=5 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2600
+run7_nc wall=0:03.90 sec=3.9 gbps=1.10 user=0.21s sys=1.24s rss=9996KB host_cpu=1.64s host_irq=0.41s sender_cpu=1.48s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.9000
+run7_scp wall=0:06.67 sec=6.67 gbps=0.64 user=0.97s sys=1.87s rss=10396KB host_cpu=3.03s host_irq=0.59s sender_cpu=3.08s sender_irq=0.54s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6800
+run7_rsync wall=0:11.30 sec=11.3 gbps=0.38 user=0.73s sys=1.38s rss=14968KB host_cpu=2.50s host_irq=0.53s sender_cpu=12.09s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2200
+run7_rsync-whole wall=0:07.37 sec=7.37 gbps=0.58 user=1.13s sys=1.68s rss=11376KB host_cpu=3.22s host_irq=0.71s sender_cpu=3.47s sender_irq=0.47s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6200
+[bench 01:41:39] === run8 (8/12) ===
+run8_embrtcp wall=0:01.35 sec=1.35 gbps=3.18 user=0.58s sys=0.74s rss=41612KB host_cpu=1.52s host_irq=0.32s sender_cpu=0.35s sender_irq=0.19s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6400
+run8_embrquicdef wall=0:01.81 sec=1.81 gbps=2.37 user=1.50s sys=0.66s rss=43548KB host_cpu=2.30s host_irq=0.21s sender_cpu=1.19s sender_irq=0.14s udp_drops=30 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3200
+run8_nc wall=0:03.77 sec=3.77 gbps=1.14 user=0.20s sys=1.18s rss=9876KB host_cpu=1.79s host_irq=0.54s sender_cpu=1.69s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7600
+run8_scp wall=0:07.69 sec=7.69 gbps=0.56 user=1.04s sys=1.87s rss=10608KB host_cpu=3.05s host_irq=0.68s sender_cpu=3.37s sender_irq=0.58s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.8200
+run8_rsync wall=0:11.72 sec=11.72 gbps=0.37 user=0.69s sys=1.44s rss=14064KB host_cpu=2.47s host_irq=0.39s sender_cpu=13.99s sender_irq=0.48s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2600
+run8_rsync-whole wall=0:07.46 sec=7.46 gbps=0.58 user=1.04s sys=2.09s rss=10860KB host_cpu=3.52s host_irq=0.73s sender_cpu=3.00s sender_irq=0.37s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.2600
+[bench 01:42:37] === run9 (9/12) ===
+run9_embrtcp wall=0:01.78 sec=1.78 gbps=2.41 user=0.55s sys=0.66s rss=41444KB host_cpu=1.43s host_irq=0.31s sender_cpu=0.30s sender_irq=0.15s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.4200
+run9_embrquicdef wall=0:01.96 sec=1.96 gbps=2.19 user=1.34s sys=0.80s rss=43980KB host_cpu=2.31s host_irq=0.29s sender_cpu=1.22s sender_irq=0.25s udp_drops=24 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run9_nc wall=0:04.03 sec=4.03 gbps=1.07 user=0.21s sys=1.33s rss=9828KB host_cpu=1.70s host_irq=0.49s sender_cpu=1.67s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=3.0800
+run9_scp wall=0:06.69 sec=6.69 gbps=0.64 user=0.97s sys=1.98s rss=10680KB host_cpu=3.06s host_irq=0.73s sender_cpu=3.10s sender_irq=0.56s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.9000
+run9_rsync wall=0:11.67 sec=11.67 gbps=0.37 user=0.75s sys=1.40s rss=14328KB host_cpu=2.77s host_irq=0.71s sender_cpu=12.42s sender_irq=0.34s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.3000
+run9_rsync-whole wall=0:06.52 sec=6.52 gbps=0.66 user=1.03s sys=2.11s rss=11288KB host_cpu=3.47s host_irq=0.72s sender_cpu=3.57s sender_irq=0.51s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.2800
+[bench 01:43:35] === run10 (10/12) ===
+run10_embrtcp wall=0:02.07 sec=2.07 gbps=2.07 user=0.52s sys=0.59s rss=41612KB host_cpu=1.43s host_irq=0.34s sender_cpu=0.34s sender_irq=0.17s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.2200
+run10_embrquicdef wall=0:01.94 sec=1.94 gbps=2.21 user=1.35s sys=0.81s rss=43632KB host_cpu=2.37s host_irq=0.22s sender_cpu=1.29s sender_irq=0.20s udp_drops=32 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3200
+run10_nc wall=0:03.98 sec=3.98 gbps=1.08 user=0.16s sys=1.13s rss=9772KB host_cpu=1.54s host_irq=0.35s sender_cpu=1.61s sender_irq=0.47s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.5800
+run10_scp wall=0:07.28 sec=7.28 gbps=0.59 user=0.90s sys=2.01s rss=10880KB host_cpu=2.94s host_irq=0.68s sender_cpu=3.20s sender_irq=0.53s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.8200
+run10_rsync wall=0:11.41 sec=11.41 gbps=0.38 user=0.74s sys=1.38s rss=14116KB host_cpu=2.18s host_irq=0.34s sender_cpu=12.41s sender_irq=0.40s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2400
+run10_rsync-whole wall=0:06.74 sec=6.74 gbps=0.64 user=1.02s sys=1.84s rss=10772KB host_cpu=3.17s host_irq=0.77s sender_cpu=3.28s sender_irq=0.57s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7200
+[bench 01:44:32] === run11 (11/12) ===
+run11_embrtcp wall=0:02.58 sec=2.58 gbps=1.66 user=0.55s sys=0.51s rss=41576KB host_cpu=1.37s host_irq=0.41s sender_cpu=0.29s sender_irq=0.16s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.1200
+run11_embrquicdef wall=0:01.92 sec=1.92 gbps=2.24 user=1.36s sys=0.78s rss=43484KB host_cpu=2.39s host_irq=0.31s sender_cpu=1.11s sender_irq=0.17s udp_drops=38 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run11_nc wall=0:03.96 sec=3.96 gbps=1.08 user=0.27s sys=1.12s rss=9912KB host_cpu=2.00s host_irq=0.66s sender_cpu=1.52s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7800
+run11_scp wall=0:07.38 sec=7.38 gbps=0.58 user=0.94s sys=1.72s rss=10752KB host_cpu=3.17s host_irq=0.73s sender_cpu=3.36s sender_irq=0.60s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.3200
+run11_rsync wall=0:11.22 sec=11.22 gbps=0.38 user=0.70s sys=1.41s rss=14380KB host_cpu=2.58s host_irq=0.47s sender_cpu=12.13s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2200
+run11_rsync-whole wall=0:06.95 sec=6.95 gbps=0.62 user=1.15s sys=1.70s rss=13188KB host_cpu=3.40s host_irq=0.73s sender_cpu=3.18s sender_irq=0.70s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7000
+[bench 01:45:31] === run12 (12/12) ===
+run12_embrtcp wall=0:01.57 sec=1.57 gbps=2.74 user=0.59s sys=0.67s rss=41424KB host_cpu=1.63s host_irq=0.41s sender_cpu=0.29s sender_irq=0.14s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.5200
+run12_embrquicdef wall=0:01.83 sec=1.83 gbps=2.35 user=1.33s sys=0.80s rss=44632KB host_cpu=2.32s host_irq=0.25s sender_cpu=1.18s sender_irq=0.13s udp_drops=8 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2600
+run12_nc wall=0:03.90 sec=3.9 gbps=1.10 user=0.20s sys=1.19s rss=9940KB host_cpu=1.84s host_irq=0.57s sender_cpu=1.69s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7800
+run12_scp wall=0:06.66 sec=6.66 gbps=0.64 user=1.00s sys=1.67s rss=10788KB host_cpu=2.90s host_irq=0.75s sender_cpu=3.04s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.3400
+run12_rsync wall=0:11.53 sec=11.53 gbps=0.37 user=0.75s sys=1.37s rss=14404KB host_cpu=2.57s host_irq=0.54s sender_cpu=12.22s sender_irq=0.34s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2400
+run12_rsync-whole wall=0:07.90 sec=7.9 gbps=0.54 user=0.97s sys=1.85s rss=12424KB host_cpu=3.43s host_irq=0.87s sender_cpu=3.09s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6400
+[bench 01:46:29] === raw results ===
+# bench wan-receiver Wed Dec 30 01:34:54 UTC 2026
+# commit=56a4f49-dirty build=./build cache=keep bytes=1073741824
+# rows: embrtcp embrquicdef nc scp rsync rsync-whole   ack_thresh=2   gro=1
+# sender=SENDER kernel local=6.18.65-135.196.amzn2023.x86_64 remote=6.18.65-135.196.amzn2023.x86_64
+# embrtcp: sendfile/splice, plaintext.  embrquic: mmap Buffer + in-place AEAD + io_uring SEND_ZC egress.
+# embrquicsm: same with EMBR_QUIC_EGRESS=sendmsg on the sender.  *gso: UDP GSO on (EMBR_QUIC_GSO=1), else off.
+# embrquicdef: nothing set on the sender (GSO on; SEND_ZC unless the kernel copies).  The other SEND_ZC rows force it.
+# nc: raw TCP. scp, rsync, rsync-whole: SSH. rsync-whole disables delta transfers.
+# case=retry prefix_bytes=536870912 remaining_bytes=536870912 pull_cpus=inherited verify_hash=1
+# gbps and recv_cpu_s_per_gib use remaining bytes. literal_bytes excludes protocol overhead.
+
+warmup1_embrtcp wall=0:01.56 sec=1.56 gbps=2.75 user=0.59s sys=0.72s rss=41448KB host_cpu=1.48s host_irq=0.32s sender_cpu=0.46s sender_irq=0.27s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6200
+warmup1_embrquicdef wall=0:01.81 sec=1.81 gbps=2.37 user=1.35s sys=0.80s rss=44556KB host_cpu=2.32s host_irq=0.26s sender_cpu=1.25s sender_irq=0.18s udp_drops=21 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3000
+warmup1_nc wall=0:03.70 sec=3.7 gbps=1.16 user=0.22s sys=1.34s rss=9824KB host_cpu=1.81s host_irq=0.43s sender_cpu=1.56s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=3.1200
+warmup1_scp wall=0:06.54 sec=6.54 gbps=0.66 user=0.77s sys=1.85s rss=11176KB host_cpu=3.05s host_irq=0.69s sender_cpu=3.37s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.2400
+warmup1_rsync wall=0:11.42 sec=11.42 gbps=0.38 user=0.65s sys=1.45s rss=14360KB host_cpu=2.24s host_irq=0.47s sender_cpu=12.29s sender_irq=0.55s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2000
+warmup1_rsync-whole wall=0:07.39 sec=7.39 gbps=0.58 user=1.18s sys=1.64s rss=10720KB host_cpu=3.22s host_irq=0.79s sender_cpu=3.30s sender_irq=0.65s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6400
+
+warmup2_embrtcp wall=0:01.38 sec=1.38 gbps=3.11 user=0.61s sys=0.66s rss=41428KB host_cpu=1.45s host_irq=0.34s sender_cpu=0.46s sender_irq=0.30s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.5400
+warmup2_embrquicdef wall=0:01.76 sec=1.76 gbps=2.44 user=1.35s sys=0.79s rss=44224KB host_cpu=2.30s host_irq=0.26s sender_cpu=1.15s sender_irq=0.16s udp_drops=19 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+warmup2_nc wall=0:05.04 sec=5.04 gbps=0.85 user=0.29s sys=1.01s rss=9908KB host_cpu=1.62s host_irq=0.35s sender_cpu=1.26s sender_irq=0.40s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.6000
+warmup2_scp wall=0:07.30 sec=7.3 gbps=0.59 user=0.95s sys=1.89s rss=10356KB host_cpu=3.16s host_irq=0.70s sender_cpu=3.01s sender_irq=0.45s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6800
+warmup2_rsync wall=0:11.42 sec=11.42 gbps=0.38 user=0.96s sys=1.18s rss=14348KB host_cpu=2.81s host_irq=0.46s sender_cpu=12.49s sender_irq=0.39s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2800
+warmup2_rsync-whole wall=0:07.07 sec=7.07 gbps=0.61 user=1.10s sys=1.73s rss=10936KB host_cpu=3.27s host_irq=0.77s sender_cpu=2.91s sender_irq=0.46s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6600
+
+run3_embrtcp wall=0:01.47 sec=1.47 gbps=2.92 user=0.60s sys=0.72s rss=41444KB host_cpu=1.44s host_irq=0.26s sender_cpu=0.34s sender_irq=0.18s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6400
+run3_embrquicdef wall=0:01.99 sec=1.99 gbps=2.16 user=1.45s sys=0.68s rss=44340KB host_cpu=2.44s host_irq=0.30s sender_cpu=1.18s sender_irq=0.18s udp_drops=17 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2600
+run3_nc wall=0:04.22 sec=4.22 gbps=1.02 user=0.18s sys=1.21s rss=10016KB host_cpu=1.55s host_irq=0.43s sender_cpu=1.46s sender_irq=0.34s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7800
+run3_scp wall=0:07.32 sec=7.32 gbps=0.59 user=1.06s sys=1.91s rss=10516KB host_cpu=2.92s host_irq=0.62s sender_cpu=3.41s sender_irq=0.54s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.9400
+run3_rsync wall=0:11.25 sec=11.25 gbps=0.38 user=0.74s sys=1.37s rss=13920KB host_cpu=2.40s host_irq=0.37s sender_cpu=12.07s sender_irq=0.44s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2200
+run3_rsync-whole wall=0:07.38 sec=7.38 gbps=0.58 user=1.09s sys=1.96s rss=13300KB host_cpu=3.58s host_irq=0.77s sender_cpu=3.23s sender_irq=0.61s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.1000
+
+run4_embrtcp wall=0:01.56 sec=1.56 gbps=2.75 user=0.49s sys=0.76s rss=41624KB host_cpu=1.45s host_irq=0.34s sender_cpu=0.32s sender_irq=0.18s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.5000
+run4_embrquicdef wall=0:01.79 sec=1.79 gbps=2.40 user=1.31s sys=0.83s rss=46968KB host_cpu=2.30s host_irq=0.27s sender_cpu=1.25s sender_irq=0.19s udp_drops=6 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run4_nc wall=0:04.04 sec=4.04 gbps=1.06 user=0.23s sys=1.19s rss=9852KB host_cpu=1.86s host_irq=0.64s sender_cpu=1.63s sender_irq=0.47s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.8400
+run4_scp wall=0:07.63 sec=7.63 gbps=0.56 user=0.88s sys=1.76s rss=11056KB host_cpu=3.15s host_irq=0.91s sender_cpu=3.18s sender_irq=0.61s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.2800
+run4_rsync wall=0:11.45 sec=11.45 gbps=0.38 user=0.73s sys=1.41s rss=15024KB host_cpu=2.51s host_irq=0.40s sender_cpu=12.20s sender_irq=0.39s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2800
+run4_rsync-whole wall=0:07.30 sec=7.3 gbps=0.59 user=1.10s sys=1.98s rss=10688KB host_cpu=3.16s host_irq=0.65s sender_cpu=3.56s sender_irq=0.63s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.1600
+
+run5_embrtcp wall=0:02.49 sec=2.49 gbps=1.72 user=0.56s sys=0.56s rss=41572KB host_cpu=1.31s host_irq=0.25s sender_cpu=0.20s sender_irq=0.06s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.2400
+run5_embrquicdef wall=0:01.82 sec=1.82 gbps=2.36 user=1.34s sys=0.81s rss=47128KB host_cpu=2.29s host_irq=0.24s sender_cpu=1.23s sender_irq=0.19s udp_drops=1 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3000
+run5_nc wall=0:04.03 sec=4.03 gbps=1.07 user=0.28s sys=1.13s rss=9888KB host_cpu=1.74s host_irq=0.52s sender_cpu=1.40s sender_irq=0.37s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.8200
+run5_scp wall=0:07.23 sec=7.23 gbps=0.59 user=0.98s sys=1.91s rss=11004KB host_cpu=3.16s host_irq=0.69s sender_cpu=3.42s sender_irq=0.55s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7800
+run5_rsync wall=0:11.31 sec=11.31 gbps=0.38 user=0.73s sys=1.40s rss=14368KB host_cpu=2.36s host_irq=0.55s sender_cpu=12.06s sender_irq=0.45s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2600
+run5_rsync-whole wall=0:07.18 sec=7.18 gbps=0.60 user=0.92s sys=1.93s rss=10944KB host_cpu=3.17s host_irq=0.77s sender_cpu=3.19s sender_irq=0.67s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7000
+
+run6_embrtcp wall=0:01.59 sec=1.59 gbps=2.70 user=0.61s sys=0.58s rss=41460KB host_cpu=1.42s host_irq=0.32s sender_cpu=0.40s sender_irq=0.22s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.3800
+run6_embrquicdef wall=0:01.81 sec=1.81 gbps=2.37 user=1.31s sys=0.83s rss=46292KB host_cpu=2.26s host_irq=0.27s sender_cpu=1.16s sender_irq=0.15s udp_drops=3 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run6_nc wall=0:04.13 sec=4.13 gbps=1.04 user=0.20s sys=1.22s rss=9852KB host_cpu=1.81s host_irq=0.59s sender_cpu=1.47s sender_irq=0.43s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.8400
+run6_scp wall=0:07.26 sec=7.26 gbps=0.59 user=0.77s sys=1.90s rss=11216KB host_cpu=3.01s host_irq=0.71s sender_cpu=3.33s sender_irq=0.63s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.3400
+run6_rsync wall=0:11.44 sec=11.44 gbps=0.38 user=0.74s sys=1.40s rss=14356KB host_cpu=2.65s host_irq=0.47s sender_cpu=12.32s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2800
+run6_rsync-whole wall=0:07.63 sec=7.63 gbps=0.56 user=1.21s sys=1.93s rss=10692KB host_cpu=3.58s host_irq=0.75s sender_cpu=3.03s sender_irq=0.53s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.2800
+
+run7_embrtcp wall=0:01.52 sec=1.52 gbps=2.83 user=0.57s sys=0.75s rss=41528KB host_cpu=1.46s host_irq=0.42s sender_cpu=0.36s sender_irq=0.20s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6400
+run7_embrquicdef wall=0:01.85 sec=1.85 gbps=2.32 user=1.36s sys=0.77s rss=44416KB host_cpu=2.38s host_irq=0.30s sender_cpu=1.12s sender_irq=0.12s udp_drops=5 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2600
+run7_nc wall=0:03.90 sec=3.9 gbps=1.10 user=0.21s sys=1.24s rss=9996KB host_cpu=1.64s host_irq=0.41s sender_cpu=1.48s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.9000
+run7_scp wall=0:06.67 sec=6.67 gbps=0.64 user=0.97s sys=1.87s rss=10396KB host_cpu=3.03s host_irq=0.59s sender_cpu=3.08s sender_irq=0.54s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6800
+run7_rsync wall=0:11.30 sec=11.3 gbps=0.38 user=0.73s sys=1.38s rss=14968KB host_cpu=2.50s host_irq=0.53s sender_cpu=12.09s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2200
+run7_rsync-whole wall=0:07.37 sec=7.37 gbps=0.58 user=1.13s sys=1.68s rss=11376KB host_cpu=3.22s host_irq=0.71s sender_cpu=3.47s sender_irq=0.47s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6200
+
+run8_embrtcp wall=0:01.35 sec=1.35 gbps=3.18 user=0.58s sys=0.74s rss=41612KB host_cpu=1.52s host_irq=0.32s sender_cpu=0.35s sender_irq=0.19s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.6400
+run8_embrquicdef wall=0:01.81 sec=1.81 gbps=2.37 user=1.50s sys=0.66s rss=43548KB host_cpu=2.30s host_irq=0.21s sender_cpu=1.19s sender_irq=0.14s udp_drops=30 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3200
+run8_nc wall=0:03.77 sec=3.77 gbps=1.14 user=0.20s sys=1.18s rss=9876KB host_cpu=1.79s host_irq=0.54s sender_cpu=1.69s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7600
+run8_scp wall=0:07.69 sec=7.69 gbps=0.56 user=1.04s sys=1.87s rss=10608KB host_cpu=3.05s host_irq=0.68s sender_cpu=3.37s sender_irq=0.58s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.8200
+run8_rsync wall=0:11.72 sec=11.72 gbps=0.37 user=0.69s sys=1.44s rss=14064KB host_cpu=2.47s host_irq=0.39s sender_cpu=13.99s sender_irq=0.48s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2600
+run8_rsync-whole wall=0:07.46 sec=7.46 gbps=0.58 user=1.04s sys=2.09s rss=10860KB host_cpu=3.52s host_irq=0.73s sender_cpu=3.00s sender_irq=0.37s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.2600
+
+run9_embrtcp wall=0:01.78 sec=1.78 gbps=2.41 user=0.55s sys=0.66s rss=41444KB host_cpu=1.43s host_irq=0.31s sender_cpu=0.30s sender_irq=0.15s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.4200
+run9_embrquicdef wall=0:01.96 sec=1.96 gbps=2.19 user=1.34s sys=0.80s rss=43980KB host_cpu=2.31s host_irq=0.29s sender_cpu=1.22s sender_irq=0.25s udp_drops=24 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run9_nc wall=0:04.03 sec=4.03 gbps=1.07 user=0.21s sys=1.33s rss=9828KB host_cpu=1.70s host_irq=0.49s sender_cpu=1.67s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=3.0800
+run9_scp wall=0:06.69 sec=6.69 gbps=0.64 user=0.97s sys=1.98s rss=10680KB host_cpu=3.06s host_irq=0.73s sender_cpu=3.10s sender_irq=0.56s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.9000
+run9_rsync wall=0:11.67 sec=11.67 gbps=0.37 user=0.75s sys=1.40s rss=14328KB host_cpu=2.77s host_irq=0.71s sender_cpu=12.42s sender_irq=0.34s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.3000
+run9_rsync-whole wall=0:06.52 sec=6.52 gbps=0.66 user=1.03s sys=2.11s rss=11288KB host_cpu=3.47s host_irq=0.72s sender_cpu=3.57s sender_irq=0.51s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=6.2800
+
+run10_embrtcp wall=0:02.07 sec=2.07 gbps=2.07 user=0.52s sys=0.59s rss=41612KB host_cpu=1.43s host_irq=0.34s sender_cpu=0.34s sender_irq=0.17s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.2200
+run10_embrquicdef wall=0:01.94 sec=1.94 gbps=2.21 user=1.35s sys=0.81s rss=43632KB host_cpu=2.37s host_irq=0.22s sender_cpu=1.29s sender_irq=0.20s udp_drops=32 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.3200
+run10_nc wall=0:03.98 sec=3.98 gbps=1.08 user=0.16s sys=1.13s rss=9772KB host_cpu=1.54s host_irq=0.35s sender_cpu=1.61s sender_irq=0.47s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.5800
+run10_scp wall=0:07.28 sec=7.28 gbps=0.59 user=0.90s sys=2.01s rss=10880KB host_cpu=2.94s host_irq=0.68s sender_cpu=3.20s sender_irq=0.53s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.8200
+run10_rsync wall=0:11.41 sec=11.41 gbps=0.38 user=0.74s sys=1.38s rss=14116KB host_cpu=2.18s host_irq=0.34s sender_cpu=12.41s sender_irq=0.40s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2400
+run10_rsync-whole wall=0:06.74 sec=6.74 gbps=0.64 user=1.02s sys=1.84s rss=10772KB host_cpu=3.17s host_irq=0.77s sender_cpu=3.28s sender_irq=0.57s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7200
+
+run11_embrtcp wall=0:02.58 sec=2.58 gbps=1.66 user=0.55s sys=0.51s rss=41576KB host_cpu=1.37s host_irq=0.41s sender_cpu=0.29s sender_irq=0.16s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.1200
+run11_embrquicdef wall=0:01.92 sec=1.92 gbps=2.24 user=1.36s sys=0.78s rss=43484KB host_cpu=2.39s host_irq=0.31s sender_cpu=1.11s sender_irq=0.17s udp_drops=38 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2800
+run11_nc wall=0:03.96 sec=3.96 gbps=1.08 user=0.27s sys=1.12s rss=9912KB host_cpu=2.00s host_irq=0.66s sender_cpu=1.52s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7800
+run11_scp wall=0:07.38 sec=7.38 gbps=0.58 user=0.94s sys=1.72s rss=10752KB host_cpu=3.17s host_irq=0.73s sender_cpu=3.36s sender_irq=0.60s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.3200
+run11_rsync wall=0:11.22 sec=11.22 gbps=0.38 user=0.70s sys=1.41s rss=14380KB host_cpu=2.58s host_irq=0.47s sender_cpu=12.13s sender_irq=0.41s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2200
+run11_rsync-whole wall=0:06.95 sec=6.95 gbps=0.62 user=1.15s sys=1.70s rss=13188KB host_cpu=3.40s host_irq=0.73s sender_cpu=3.18s sender_irq=0.70s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.7000
+
+run12_embrtcp wall=0:01.57 sec=1.57 gbps=2.74 user=0.59s sys=0.67s rss=41424KB host_cpu=1.63s host_irq=0.41s sender_cpu=0.29s sender_irq=0.14s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=2.5200
+run12_embrquicdef wall=0:01.83 sec=1.83 gbps=2.35 user=1.33s sys=0.80s rss=44632KB host_cpu=2.32s host_irq=0.25s sender_cpu=1.18s sender_irq=0.13s udp_drops=8 attempt=1 remaining_bytes=536870912 literal_bytes=536870912 recv_cpu_s_per_gib=4.2600
+run12_nc wall=0:03.90 sec=3.9 gbps=1.10 user=0.20s sys=1.19s rss=9940KB host_cpu=1.84s host_irq=0.57s sender_cpu=1.69s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=2.7800
+run12_scp wall=0:06.66 sec=6.66 gbps=0.64 user=1.00s sys=1.67s rss=10788KB host_cpu=2.90s host_irq=0.75s sender_cpu=3.04s sender_irq=0.50s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.3400
+run12_rsync wall=0:11.53 sec=11.53 gbps=0.37 user=0.75s sys=1.37s rss=14404KB host_cpu=2.57s host_irq=0.54s sender_cpu=12.22s sender_irq=0.34s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=536892928 recv_cpu_s_per_gib=4.2400
+run12_rsync-whole wall=0:07.90 sec=7.9 gbps=0.54 user=0.97s sys=1.85s rss=12424KB host_cpu=3.43s host_irq=0.87s sender_cpu=3.09s sender_irq=0.49s udp_drops=0 attempt=1 remaining_bytes=536870912 literal_bytes=1073741824 recv_cpu_s_per_gib=5.6400
+
+[bench 01:46:29] === summary (warmup excluded) — median [min max] ===
+
+row           | useful Gbps        | wall sec           | user s   | sys s    | literal bytes | recv CPU s/GiB
+--------------+--------------------+--------------------+----------+----------+---------------+---------------
+embrtcp       | 2.7200  [1.66 3.18] | 1.5800  [1.35 2.58] | 0.5650   | 0.6650   | 536870912.0000 | 2.4600
+embrquicdef   | 2.3350  [2.16 2.40] | 1.8400  [1.79 1.99] | 1.3450   | 0.8000   | 536870912.0000 | 4.2800
+nc            | 1.0750  [1.02 1.14] | 4.0050  [3.77 4.22] | 0.2050   | 1.1900   | 1073741824.0000 | 2.8000
+scp           | 0.5900  [0.56 0.64] | 7.2700  [6.66 7.69] | 0.9700   | 1.8850   | 1073741824.0000 | 5.7300
+rsync         | 0.3800  [0.37 0.38] | 11.4250 [11.22 11.72] | 0.7350   | 1.4000   | 536892928.0000 | 4.2500
+rsync-whole   | 0.5850  [0.54 0.66] | 7.3350  [6.52 7.9] | 1.0650   | 1.9300   | 1073741824.0000 | 5.9100
+
+whole-host CPU seconds per transfer (softirq packet work included; irq = irq+softirq part)
+row           | host_cpu   | host_irq   | sender_cpu | sender_irq
+embrtcp       | 1.4350     | 0.3300     | 0.3300     | 0.1750
+embrquicdef   | 2.3150     | 0.2700     | 1.1850     | 0.1750
+nc            | 1.7650     | 0.5300     | 1.5650     | 0.4500
+scp           | 3.0400     | 0.7000     | 3.2650     | 0.5550
+rsync         | 2.5050     | 0.4700     | 12.2100    | 0.4100
+rsync-whole   | 3.4150     | 0.7400     | 3.2100     | 0.5500
+
+UDP receive-buffer drops on this host per transfer (median): embrquicdef=12.5000
+
+embrquicdef ingress over 12 connections: gro=1 datagrams=4963632 reads=179881 bytes=6676264682 (27.6 datagrams per read)
+[bench 01:46:29] raw results in $RUNS/2026-12-30-six/retry/results.txt
+[bench 01:46:29] read: user/sys here are the receiver's; the sender's CPU per push prints on the sender at Ctrl-C.
+[bench 01:46:29]       host_* is this host, sender_* the sender, whole machine: compare rows on these, since
+[bench 01:46:29]       softirq packet work is in no process's user/sys
+[bench 01:46:29]       embrquic vs embrquicsm = SEND_ZC vs sendmsg; embrquic vs scp = encrypted vs encrypted;
+[bench 01:46:29]       embrtcp vs nc = plaintext vs plaintext

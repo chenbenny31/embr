@@ -1,0 +1,36 @@
+# warmup1_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=243771 data_end_us=1538216 wall_us=1545334 cpu_us=1322314 cpu_s_per_gib=2.644628
+# warmup2_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=238267 data_end_us=1361262 wall_us=1368278 cpu_us=1282364 cpu_s_per_gib=2.564728
+# run3_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=239632 data_end_us=1446112 wall_us=1453138 cpu_us=1327583 cpu_s_per_gib=2.655166
+# run4_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=242201 data_end_us=1536226 wall_us=1543037 cpu_us=1251744 cpu_s_per_gib=2.503488
+# run5_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=263320 data_end_us=2472338 wall_us=2479367 cpu_us=1128281 cpu_s_per_gib=2.256562
+# run6_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=238857 data_end_us=1569256 wall_us=1576459 cpu_us=1187434 cpu_s_per_gib=2.374868
+# run7_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=243040 data_end_us=1497916 wall_us=1504533 cpu_us=1318047 cpu_s_per_gib=2.636094
+# run8_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=235037 data_end_us=1331041 wall_us=1338118 cpu_us=1322850 cpu_s_per_gib=2.645700
+# run9_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=240440 data_end_us=1762731 wall_us=1769799 cpu_us=1221875 cpu_s_per_gib=2.443750
+# run10_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=239219 data_end_us=2056061 wall_us=2063086 cpu_us=1112215 cpu_s_per_gib=2.224430
+# run11_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=243050 data_end_us=2558858 wall_us=2566014 cpu_us=1062336 cpu_s_per_gib=2.124672
+# run12_embrtcp
+[verify] resume=1 lanes=16 workers=1
+[transfer] phase=pull status=verified bytes=536870912 data_begin_us=241574 data_end_us=1545627 wall_us=1552599 cpu_us=1258579 cpu_s_per_gib=2.517158

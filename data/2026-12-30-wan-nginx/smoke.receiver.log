@@ -1,0 +1,7 @@
+{"date":"2026-12-30T03:09:39.611595+00:00","kernel":"6.18.65-135.196.amzn2023.x86_64","revision":"56a4f49-dirty","role":"receiver","mib":64,"smoke":true,"tick_hz":100,"binary":"da975c9356e0c38e0a5c4ba524c4b9bc0160ec37ba1fdc953ff74be5f2895c88","script":"dd5742bd1ea79089c8bbcaaec5a5a3d00164f752cbdfc6417b9826ac0675b6ff","before":{"bw_in_allowance_exceeded":0,"bw_out_allowance_exceeded":0,"pps_allowance_exceeded":566,"conntrack_allowance_exceeded":0,"linklocal_allowance_exceeded":0,"tx_bytes":2643958}}
+{"source":"253693efdabf4475a4bcf9b2f893a69572fc75bc5dbc6c6db08565347993f487"}
+{"block":1,"rtt_us":12239}
+{"block":1,"case":"iperf3","bytes":860225536,"seconds":3.000438}
+{"block":1,"case":"tcp","bytes":67108864,"ns":419355449,"busy":[100770,100783],"sha256":"253693efdabf4475a4bcf9b2f893a69572fc75bc5dbc6c6db08565347993f487","lanes":16,"workers":1}
+{"block":1,"case":"nginx","bytes":67108864,"ns":381598494,"busy":[100800,100811],"sha256":"253693efdabf4475a4bcf9b2f893a69572fc75bc5dbc6c6db08565347993f487","http":"200 1"}
+{"finished":"2026-12-30T03:09:45.416349+00:00","after":{"bw_in_allowance_exceeded":0,"bw_out_allowance_exceeded":0,"pps_allowance_exceeded":1820,"conntrack_allowance_exceeded":0,"linklocal_allowance_exceeded":0,"tx_bytes":4588870}}

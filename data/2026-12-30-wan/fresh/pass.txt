@@ -1,0 +1,7 @@
+pass: fresh
+rows: embrtcp embrquicdef nc scp rsync rsync-whole
+receiver env: TRANSFER_CASE=fresh EMBR_STATS=1
+sender env: none
+runs: 10  warmup: 2  file_size_gb: 1
+started: 2026-12-30T01:23:32Z
+finished: 2026-12-30T01:34:41Z  receiver exit status: 0

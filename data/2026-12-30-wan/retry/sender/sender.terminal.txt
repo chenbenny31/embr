@@ -1,0 +1,13 @@
+[bench 01:34:41] local sockbuf ok: rmem_max=4194304 wmem_max=4194304
+[bench 01:34:41] local sendzc ok: kernel=6.18.65-135.196.amzn2023.x86_64 memlock=unlimitedKiB
+[bench 01:34:44] file 1.0G  sha256=8fb667eb62080584d58c034922f534b08a6f4c62ef211d079358df26e526ab76
+[bench 01:34:44] serving: embrtcp embrquicdef nc scp rsync rsync-whole — tcp:10007 nc:9999 quic udp: 10012 (pids 70433 70436 70442) zc_slots=default
+[bench 01:34:44] Ctrl-C when the receiver is done — the sender summary prints on exit
+[bench 01:46:30] === sender summary (median over completed pushes, warmups excluded) ===
+
+row           | n      | user s   | sys s
+embrtcp       | 10     | 0.0000   | 0.0750
+embrquicdef   | 10     | 0.7350   | 0.2850
+
+embrquicdef egress over 12 connections: datagrams=4972845 sends=122803 bytes=6688654870 notifs=105444 copied=0 fallback=0 errors=0 waits=268 by_sendmsg=17359 fixed=105444 more=105444 inflight=0 order=0 pool=36 queue_depth=96 ring_flags=0 peak_inflight=36 submit_calls=105443 completed=122803 completed_bytes=6688654870 (40.5 datagrams per send, copied 0.0% of 105444 SEND_ZC sends, 1345 bytes per datagram)
+[bench 01:46:30] raw per-push lines in $RUNS/2026-12-30-six/retry/push.<row>; embrquic sys vs embrquicsm sys = SEND_ZC saving per GiB

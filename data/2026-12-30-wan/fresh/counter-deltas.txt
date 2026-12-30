@@ -1,0 +1,2 @@
+[wan 01:34:41] pass fresh, receiver: udp InDatagrams+349427 InErrors+224 OutDatagrams+203752 RcvbufErrors+224 SndbufErrors+0  nic bw_in_allowance_exceeded+0 bw_out_allowance_exceeded+0 pps_allowance_exceeded+19 conntrack_allowance_exceeded+0 linklocal_allowance_exceeded+0
+[wan 01:34:41] pass fresh, sender: udp InDatagrams+187169 InErrors+0 OutDatagrams+243539 RcvbufErrors+0 SndbufErrors+0  nic bw_in_allowance_exceeded+0 bw_out_allowance_exceeded+4623 pps_allowance_exceeded+0 conntrack_allowance_exceeded+0 linklocal_allowance_exceeded+0

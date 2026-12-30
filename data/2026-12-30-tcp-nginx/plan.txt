@@ -1,0 +1,24 @@
+# One TCP download on Linux
+
+Written before the first rehearsal, December 30 UTC. Fan-out is paused. The December EC2 hosts are gone, so this is a separate loopback comparison.
+
+## Expectations
+
+1. Both senders should use `sendfile` for the payload. I expect median sender process CPU seconds per GiB to be within 20% of each other. Trace a separate transfer to confirm the system calls.
+2. I expect nginx with curl to finish sooner because it skips chunk verification. A single-stream iperf3 control should be faster than either file transfer.
+3. With the receiving thread and verifier on separate physical cores, I expect at least 10% higher median goodput than on sibling hardware threads. Keep the receiver CPU fixed and move only the verifier.
+
+## Method
+
+Use one random 1 GiB file in tmpfs on isolated loopback. For each of two warmup and ten measured blocks, shuffle the following cases. Compare fresh downloads on one connection. Use a new destination each time.
+
+- One nginx worker with `sendfile on` and curl over plain HTTP/1.1. Allow the client CPUs 6 and 7.
+- One embr TCP sender and one client with one verification worker. Allow the client CPUs 6 and 7 with normal Linux scheduling for the primary comparison.
+- Three placement controls with the receiving thread on CPU 6. Place the verifier on CPU 6, its sibling 18, or a different physical core 7, as soon as the new thread appears. Record the placement delay.
+- A single TCP stream in iperf3 as a separate transport reference. No output file or file verification.
+
+Pin every sender to CPU 2. Record uncached hash preparation once per block, then serve from the same cache in all timed embr cases. Measure process CPU at each end and elapsed time to client exit. Check output contents separately after timing. Keep warmups and failures, and report medians and ranges for measured blocks. A small smoke test and syscall tracing are outside the series. These checks say nothing about saturation of the earlier EC2 path.
+
+### Adjustment after the 64 MiB smoke test, before measurements
+
+The byte-limited reverse iperf3 control reported 1.001049 s for 64 MiB. To avoid short-run shutdown effects, use a three-second forward stream with the same sender CPU and record iperf3’s received bytes and receive interval. Count any explicit embr send-buffer increases.

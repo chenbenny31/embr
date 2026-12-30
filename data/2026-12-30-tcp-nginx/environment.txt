@@ -1,0 +1,30 @@
+# 2026-12-30 UTC | Linux 7.3.11-300.fc45.x86_64 | 56a4f49-dirty | Release
+# Single-client Linux loopback. One 1 GiB source on tmpfs. See plan.txt.
+Source inputs match data/2026-12-30-wan/manifest.txt.
+Trial order seed 20261230. Controller CPU 0. Sender CPU 2. Receiver CPUs 6/7. Sibling CPU 18.
+Command under unshare with only lo up (nginx and iperf3 on PATH):
+taskset -c 0 python3 -B bench/tcp_nginx.py --embr $SCRATCH/build/embr --sender 2 --receiver 6 --sibling 18 --other 7
+sha256:
+9b228afac6e007d745dc50d78cf08e0cac42f9eeab5584e0ef9875022352d395  $SCRATCH/build/embr
+2abce6fe53ee3b3a1852288ffd1d9edb7ea443af65255c34fac5e234778caf72  $SCRATCH/iperf3.rpm
+9816da9559328cce222156073d7a4f5e5ed80aa0551b0ade0ce35292a6a665de  $SCRATCH/nginx-core.rpm
+0862468dd990b9d6041546e1fc1c7b653eccba3820ed3c34a40e34107ec6f45e  bench/tcp_nginx.py
+6841254c8685e385911239183d8819bd00a17d1e8f368d7510a3eb7e1313ae1b  data/2026-12-30-wan/manifest.txt
+Linux 7.3.11-300.fc45.x86_64
+CPU(s):                                  24
+Model name:                              AMD Ryzen 9 9900X 12-Core Processor
+Thread(s) per core:                      2
+CPU flags of interest: avx2 avx512f sha_ni
+cpu2 SMT siblings: 2,14
+cpu6 SMT siblings: 6,18
+cpu7 SMT siblings: 7,19
+cpu18 SMT siblings: 6,18
+fs: tmpfs
+Python 3.15.3
+c++ (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)
+curl 8.21.0 (x86_64-redhat-linux-gnu) libcurl/8.21.0 OpenSSL/4.0.4 zlib/1.3.1.zlib-ng brotli/1.2.1 zstd/1.6.0 libidn2/2.3.8 libpsl/0.23.1 libssh/0.12.2/openssl/zlib nghttp2/1.69.0 ngtcp2/1.22.1 nghttp3/1.19.0 mit-krb5/1.22.3 OpenLDAP/2.6.16
+iperf3-3.22-1.fc45.x86_64
+nginx-core-1.30.9-2.fc45.x86_64
+nginx version: nginx/1.30.9
+iperf 3.22 (cJSON 1.7.15)
+strace -- version 7.4

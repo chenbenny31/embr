@@ -1,0 +1,27 @@
+EC2 run estimate, December 30, 2026 UTC. No billed charges queried.
+Two instances launched at 01:13:50 UTC. Termination requested at 01:46:52 UTC.
+Both regions were checked after termination. The counts for active instances,
+volumes, network interfaces, security groups and Elastic IPs with this run tag
+were all zero. No persistent IP, key pair or IAM role was created.
+
+Public list prices in USD at the time of the run
+  c5n.large Linux On Demand, each region      0.108 per hour
+  Public IPv4, two addresses                  0.005 per address-hour
+  gp3, two 12 GiB volumes                     0.080 per GB-month
+  Inter-region transfer between VA and OH     0.010 per GB outbound
+
+Approximate usage
+  Two times 33 minutes for compute, public IPv4 and storage     $0.13
+  Outbound host counters from the four pairs of snapshots
+    Fresh    sender 75.671 GiB, receiver 0.182 GiB
+    Retry    sender 57.232 GiB, receiver 0.157 GiB
+  At 0.01 per GB the network component is about $1.33 to $1.43
+  depending on byte units and accounting. Host network counters are a proxy.
+  They include traffic unrelated to file transfers and exclude setup.
+  Approximate total $1.50 before credits or tax.
+
+Official prices checked via public AWS Price List CSVs and VPC pricing
+https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-1/index.csv
+https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/us-east-2/index.csv
+https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSDataTransfer/current/index.csv
+https://aws.amazon.com/vpc/pricing/

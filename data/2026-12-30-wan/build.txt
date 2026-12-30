@@ -1,0 +1,46 @@
+Release binaries on both hosts matched. Both verified all files in manifest.txt.
+SHA-256 digests for the manifest and executable, followed by the Git base and host details.
+6841254c8685e385911239183d8819bd00a17d1e8f368d7510a3eb7e1313ae1b  .bench-manifest
+da975c9356e0c38e0a5c4ba524c4b9bc0160ec37ba1fdc953ff74be5f2895c88  build/embr
+56a4f4977d694dc2e6db53263afe2f61d74066d5
+6.18.65-135.196.amzn2023.x86_64
+Model name:                              Intel(R) Xeon(R) Platinum 8124M CPU @ 3.00GHz
+Thread(s) per core:                      2
+Core(s) per socket:                      1
+CMAKE_BUILD_TYPE:STRING=Release
+/usr/bin/ncat
+/usr/bin/rsync
+/usr/bin/scp
+OpenSSH_9.9p1, OpenSSL 3.5.8 25 Aug 2026
+rsync  version 3.5.2  protocol version 33
+net.core.rmem_max = 4194304
+net.core.wmem_max = 4194304
+Memlock KiB unlimited
+
+Working changes included in the source package relative to that base
+ M CMakeLists.txt
+ M bench/bench.sh
+ M bench/wan.sh
+ M src/core/hash.cpp
+ M src/core/hash.hpp
+ M src/core/pull.cpp
+ M src/core/push.cpp
+ M src/main.cpp
+ M src/transport/quic_client.cpp
+ M src/transport/quic_egress.cpp
+ M src/transport/quic_egress.hpp
+ M src/transport/quic_server.cpp
+ M src/transport/quic_transport.cpp
+ M src/transport/quic_transport.hpp
+ M src/transport/tcp_server.cpp
+ M src/transport/tcp_server.hpp
+ M src/transport/tcp_transport.cpp
+ M src/transport/tcp_transport.hpp
+ M src/util/config_tracker.hpp
+ M tests/test_egress.cpp
+ M tests/test_hash_parallel.cpp
+ M tests/test_quic.cpp
+ M tests/test_tcp.cpp
+?? src/cli/init_cli.cpp
+?? src/cli/init_cli.hpp
+?? src/util/transfer_stats.hpp

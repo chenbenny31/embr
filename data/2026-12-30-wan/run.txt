@@ -1,0 +1,4 @@
+run: 2026-12-30-six
+passes: fresh retry
+runs: 10  warmup: 2  file_size_gb: 1
+commit: 56a4f49-dirty

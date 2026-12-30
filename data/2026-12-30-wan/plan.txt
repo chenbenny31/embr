@@ -1,0 +1,42 @@
+Plan recorded at 2026-12-30T01:16:59Z UTC
+
+Two-host embr comparison, US East (N. Virginia) to US East (Ohio)
+Plan recorded before the timed downloads, after launch and before the builds finished.
+
+One c5n.large in each region. Fixed order within rounds, fresh pass first.
+The working tree is based on 56a4f49, with uncommitted code. Both hosts
+must match the same file manifest. Use the normal Release binary with ISA-L
+Crypto, without a saved host profile, lane override or thread placement override.
+Use tmpfs and keep the caches. One 1 GiB random source, reused for all trials.
+For retries, restore 512 MiB of correct data before every attempt. Time only
+the remaining transfer, including any in-command verification and setup.
+
+In each pass run two rounds of warmups, then ten timed rounds in this order
+  embr TCP, default embr QUIC, Ncat, scp, rsync over SSH, rsync --whole-file over SSH.
+Require an independent SHA-256 match after each successful transfer.
+Allow at most one repeat after a failed attempt and record the failure separately.
+Pass criteria include expected chunk counts for embr, consistent rsync stats
+and all twelve successes for every case including warmups.
+
+Primary comparisons
+* Median elapsed receiver command time and useful Gbit/s, based on bytes
+  still needed by the user. Compare fresh and retry separately.
+* Sender and receiver whole-host CPU seconds per useful GiB. Include both hosts
+  for all tools. Compute the sum per trial before taking its median.
+* Report receiver process CPU separately. The process overlaps with host CPU.
+* Logical file payload sent on retry. Infer from verified requested chunks for
+  embr, rsync statistics for both rsync rows, full file for scp and Ncat.
+  Exclude framing, check data, retransmissions and fixture setup.
+* Count losses, failed attempts, and warmups separately. No outlier exclusion.
+
+Expectations
+* TCP should use less sender host CPU than Ncat.
+* Default QUIC should finish sooner than scp on fresh transfers. Relative combined
+  host CPU is uncertain given the changed verifier and pacing.
+* Both embr transports and delta rsync should reuse the saved prefix. Whole-file
+  rsync, scp and Ncat should resend it. Reuse may cost CPU even when saving bytes.
+
+Receiver environment, in addition to peer address and SSH identity
+  PASSES="fresh retry" WARMUP=2 RUNS=10 FILE_SIZE_GB=1 RETRY_MIB=512
+  VERIFY_HASH=1 RETRY_MAX=2 CACHE_DISCIPLINE=keep SKIP_BUILD=1 DETACH=0 LC_ALL=C
+  bash bench/wan.sh

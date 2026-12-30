@@ -1,0 +1,51 @@
+{"date":"2026-12-30T03:09:56.853699+00:00","kernel":"6.18.65-135.196.amzn2023.x86_64","revision":"56a4f49-dirty","role":"receiver","mib":1024,"smoke":false,"tick_hz":100,"binary":"da975c9356e0c38e0a5c4ba524c4b9bc0160ec37ba1fdc953ff74be5f2895c88","script":"dd5742bd1ea79089c8bbcaaec5a5a3d00164f752cbdfc6417b9826ac0675b6ff","before":{"bw_in_allowance_exceeded":0,"bw_out_allowance_exceeded":0,"pps_allowance_exceeded":1820,"conntrack_allowance_exceeded":0,"linklocal_allowance_exceeded":0,"tx_bytes":4598308}}
+{"source":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c"}
+{"block":-1,"rtt_us":12718}
+{"block":-1,"case":"iperf3","bytes":895090688,"seconds":3.001025}
+{"block":-1,"case":"tcp","bytes":1073741824,"ns":2721779973,"busy":[100922,101109],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":-1,"case":"nginx","bytes":1073741824,"ns":3991214174,"busy":[101378,101506],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":0,"rtt_us":12955}
+{"block":0,"case":"nginx","bytes":1073741824,"ns":4470901560,"busy":[101779,101922],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":0,"case":"tcp","bytes":1073741824,"ns":4444393651,"busy":[102193,102367],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":0,"case":"iperf3","bytes":899940352,"seconds":3.001035}
+{"block":1,"rtt_us":12856}
+{"block":1,"case":"iperf3","bytes":793903104,"seconds":3.001031}
+{"block":1,"case":"tcp","bytes":1073741824,"ns":5016311318,"busy":[102778,102987],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":1,"case":"nginx","bytes":1073741824,"ns":4201629277,"busy":[103257,103381],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":2,"rtt_us":12831}
+{"block":2,"case":"nginx","bytes":1073741824,"ns":4264100301,"busy":[103653,103788],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":2,"case":"tcp","bytes":1073741824,"ns":3732585959,"busy":[104060,104254],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":2,"case":"iperf3","bytes":710410240,"seconds":3.001028}
+{"block":3,"rtt_us":12973}
+{"block":3,"case":"iperf3","bytes":761659392,"seconds":3.001029}
+{"block":3,"case":"tcp","bytes":1073741824,"ns":4769450562,"busy":[104621,104816],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":3,"case":"nginx","bytes":1073741824,"ns":3848434779,"busy":[105085,105211],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":4,"rtt_us":12942}
+{"block":4,"case":"nginx","bytes":1073741824,"ns":4488121131,"busy":[105482,105624],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":4,"case":"tcp","bytes":1073741824,"ns":3086655328,"busy":[105896,106096],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":4,"case":"iperf3","bytes":862453760,"seconds":3.001035}
+{"block":5,"rtt_us":13477}
+{"block":5,"case":"iperf3","bytes":766771200,"seconds":3.00103}
+{"block":5,"case":"tcp","bytes":1073741824,"ns":2503658503,"busy":[106504,106690],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":5,"case":"nginx","bytes":1073741824,"ns":3476395445,"busy":[106959,107087],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":6,"rtt_us":12961}
+{"block":6,"case":"nginx","bytes":1073741824,"ns":3913697059,"busy":[107360,107485],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":6,"case":"tcp","bytes":1073741824,"ns":3323626086,"busy":[107758,107943],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":6,"case":"iperf3","bytes":702939136,"seconds":3.001036}
+{"block":7,"rtt_us":12888}
+{"block":7,"case":"iperf3","bytes":796131328,"seconds":3.000258}
+{"block":7,"case":"tcp","bytes":1073741824,"ns":2555914809,"busy":[108322,108509],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":7,"case":"nginx","bytes":1073741824,"ns":4084848207,"busy":[108777,108921],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":8,"rtt_us":12772}
+{"block":8,"case":"nginx","bytes":1073741824,"ns":3961024497,"busy":[109193,109317],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":8,"case":"tcp","bytes":1073741824,"ns":4230061465,"busy":[109612,109794],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":8,"case":"iperf3","bytes":892731392,"seconds":3.001026}
+{"block":9,"rtt_us":12867}
+{"block":9,"case":"iperf3","bytes":768212992,"seconds":3.00103}
+{"block":9,"case":"tcp","bytes":1073741824,"ns":5126418005,"busy":[110199,110392],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":9,"case":"nginx","bytes":1073741824,"ns":5241837202,"busy":[110660,110790],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":10,"rtt_us":12809}
+{"block":10,"case":"nginx","bytes":1073741824,"ns":5824940243,"busy":[111064,111193],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","http":"200 1"}
+{"block":10,"case":"tcp","bytes":1073741824,"ns":2397172234,"busy":[111467,111674],"sha256":"ab877d6482a9b81b85924ef9687ec63d07f966af283e16dd5d28db0038cdbb8c","lanes":16,"workers":1}
+{"block":10,"case":"iperf3","bytes":687996928,"seconds":3.001025}
+{"finished":"2026-12-30T03:13:26.466475+00:00","after":{"bw_in_allowance_exceeded":0,"bw_out_allowance_exceeded":0,"pps_allowance_exceeded":14527,"conntrack_allowance_exceeded":0,"linklocal_allowance_exceeded":0,"tx_bytes":57399302}}
