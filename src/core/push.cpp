@@ -8,6 +8,7 @@
 #include "hash.hpp"
 #include "util/constants.hpp"
 #include "util/socket_fd.hpp"
+#include "util/transfer_stats.hpp"
 #include "transport/transport.hpp"
 #include <fcntl.h>
 #include <unistd.h>
@@ -22,6 +23,7 @@
 #include <thread>
 
 FileMeta precompute_meta(const std::string& file_path) {
+    TransferStats stats("prepare");
     if (!std::filesystem::exists(file_path)) {
         throw std::runtime_error("precompute_meta: file does not exist: " + file_path);
     }
@@ -54,6 +56,7 @@ FileMeta precompute_meta(const std::string& file_path) {
     if (hash_cache_load(file_path, file_size, mtime_ns,
                         chunk_count, file_meta.chunk_hashes)) {
         std::cout << "[push] loaded chunk hashes from cache\n";
+        stats.prepared("cached", file_size);
         return file_meta;
     }
 
@@ -72,10 +75,12 @@ FileMeta precompute_meta(const std::string& file_path) {
     // persist cache
     hash_cache_save(file_path, file_size, mtime_ns,
                     static_cast<uint32_t>(CHUNK_SIZE), chunk_count, file_meta.chunk_hashes);
+    stats.prepared("hashed", file_size);
     return file_meta;
 }
 
 void run_push(Transport& t, SocketFd fd, FileMeta file_meta) {
+    TransferStats stats("push");
     const std::string file_name = file_meta.file_name; // cheap copy, keep file_name in FILE_META
     const uint64_t file_size = file_meta.file_size;
     const uint32_t chunk_count = file_meta.chunk_count;
@@ -114,10 +119,13 @@ void run_push(Transport& t, SocketFd fd, FileMeta file_meta) {
         uint64_t offset = static_cast<uint64_t>(chunk_req.chunk_index) * CHUNK_SIZE;
         uint64_t chunk_len = std::min(static_cast<uint64_t>(CHUNK_SIZE), file_size - offset);
         send_msg(t, make_chunk_hdr(ChunkHdr{chunk_req.chunk_index}));
+        stats.begin_chunk();
         t.send_file(fd.get(), offset, chunk_len);
+        stats.end_chunk(chunk_len);
         ++chunks_sent;
         std::cout << "[push] sent chunk " << chunk_req.chunk_index
                   << " (" << chunks_sent << " total)\r" << std::flush;
     }
+    stats.finish("sent");
     std::cout << "\n[push] transfer complete - sent " << chunks_sent << " chunks\n";
 }

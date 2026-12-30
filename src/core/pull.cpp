@@ -9,6 +9,7 @@
 #include "pull.hpp"
 #include "transport/udp_transport.hpp"
 #include "util/socket_fd.hpp"
+#include "util/transfer_stats.hpp"
 #include <fcntl.h>
 #include <sched.h>
 #include <sys/mman.h>
@@ -17,6 +18,7 @@
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
@@ -102,7 +104,8 @@ public:
         bool matches;
     };
 
-    ChunkVerifier(int fd, const FileMeta& meta, unsigned threads) : fd_(fd), meta_(meta) {
+    ChunkVerifier(int fd, const FileMeta& meta, unsigned threads, TransferStats& stats)
+        : fd_(fd), meta_(meta), stats_(stats) {
         for (unsigned i = 0; i < threads; ++i) { workers_.emplace_back([this] { run(); }); }
     }
     ~ChunkVerifier() { stop(); }
@@ -175,7 +178,7 @@ private:
             inputs.push_back({static_cast<const uint8_t*>(mapped), static_cast<size_t>(len)});
         }
         std::vector<std::array<uint8_t, HASH_SIZE>> digests(inputs.size());
-        sha256_many(inputs, digests);
+        stats_.time_rx_hash([&] { sha256_many(inputs, digests); });
 
         std::vector<Result> results;
         results.reserve(chunk_indexes.size());
@@ -231,6 +234,7 @@ private:
 
     int fd_;
     const FileMeta& meta_;
+    TransferStats& stats_;
     std::mutex mutex_;
     std::condition_variable wake_;
     std::deque<uint32_t> pending_;
@@ -273,6 +277,7 @@ int open_fresh(const std::string& out, bool sender_named) {
 }
 
 void run_pull(Transport& t, const std::string& output_path) {
+    TransferStats stats("pull");
     // send HANDSHAKE
     send_msg(t, make_handshake(HandshakePayload{""}));
 
@@ -300,6 +305,7 @@ void run_pull(Transport& t, const std::string& output_path) {
 
     if (!resuming && already_complete(out, file_meta)) {
         send_msg(t, make_complete()); // ends the sender's request loop with zero requests
+        stats.finish("already_complete");
         std::cout << "[pull] already complete - " << out
                   << " matches the sender's file, nothing to transfer\n";
         return;
@@ -335,7 +341,12 @@ void run_pull(Transport& t, const std::string& output_path) {
     }
     send_msg(t, make_complete());
 
-    ChunkVerifier verifier(fd.get(), file_meta, verify_threads());
+    const unsigned threads = verify_threads();
+    if (transfer_stats_enabled()) {
+        std::fprintf(stderr, "[verify] resume=%d lanes=%u workers=%u\n",
+                     resuming ? 1 : 0, sha256_lanes(), threads);
+    }
+    ChunkVerifier verifier(fd.get(), file_meta, threads, stats);
     // a chunk counts once its hash matched; the record is saved each time results come in
     const auto record = [&](const std::vector<ChunkVerifier::Result>& results) {
         if (results.empty()) { return; }
@@ -369,7 +380,9 @@ void run_pull(Transport& t, const std::string& output_path) {
             const auto [offset, chunk_len] = chunk_span(file_meta, chunk_index);
 
             // recv chunk data into output file, then hand it to the verifier
+            stats.begin_chunk();
             t.recv_file(fd.get(), offset, chunk_len);
+            stats.end_chunk(chunk_len);
             verifier.submit(chunk_index);
             record(verifier.take_finished());
             verifier.rethrow_if_failed();
@@ -388,8 +401,10 @@ void run_pull(Transport& t, const std::string& output_path) {
 
     if (cm.all_done()) {
         PartialFile::remove(out);
+        stats.finish("verified");
         std::cout << "[pull] transfer complete - saved to " << out << "\n";
     } else {
+        stats.finish("incomplete");
         uint32_t todo_chunks = static_cast<uint32_t>(cm.needed_chunks().size());
         std::cout << "[pull] transfer incomplete - "
                   << todo_chunks << " chunks failed verify, resume to retry\n";
