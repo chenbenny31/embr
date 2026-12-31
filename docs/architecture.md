@@ -62,13 +62,15 @@ After writing a chunk, pull submits it for verification. A matching result updat
 
 [The TCP backend](../src/transport/tcp_transport.cpp) calls `sendfile` on the sender. The receiver uses two `splice` operations through a pipe that it reuses across chunks. The file payload stays in the kernel along this path. Computing hashes still reads file data in userspace.
 
-Linux initially sizes the socket buffers. In development builds with sender buffer tuning, an accepted connection samples pressure every 8 MiB even with diagnostics off. An increase requires all of the following.
+Linux sizes the socket buffers by default. With `EMBR_TCP_SNDBUF=grow` on the sender, an accepted connection also checks for send-buffer pressure every 8 MiB while growth remains possible, even with diagnostics off. An increase requires all of the following.
 
 - Linux has reached its `tcp_wmem` ceiling for the first increase, and the socket has no inherited send-buffer override.
 - Two consecutive samples show the same limit, at least half of it charged, both congestion and peer windows larger than that limit, no unsent bytes and no outstanding retransmissions.
 - Smoothed round-trip time stays within 25% of its minimum. At the decision point, the current delivery rate times that minimum must cover at least two thirds of the buffer.
 
-A step can double the effective limit up to 16 MiB. Missing counters or insufficient `wmem_max` stop the increase. Setting `SO_SNDBUF` takes over send-buffer sizing for this connection and may increase memory use and queuing delay. The receive buffer and congestion control stay under kernel control. These thresholds are engineering hypotheses to compare against Linux defaults.
+Each qualifying step raises the effective limit to the next power of two, up to 32 MiB per connection. For example, a sender starting at 4 MiB can reach 8, 16 and then 32 MiB. Each step needs fresh evidence of pressure. Linux doubles the `SO_SNDBUF` request, so the final step requires `wmem_max` of at least 16 MiB. If counters are missing or the host limit is too low, embr stops trying to grow the buffer.
+
+Setting `SO_SNDBUF` takes over send-buffer sizing for that connection. The limit is an allowance. Actual memory use and queueing delay can increase, and the limit stays in place if the path slows down. A future multi-client sender should also budget across sockets. The receive buffer and congestion control stay under kernel control.
 
 ## QUIC
 

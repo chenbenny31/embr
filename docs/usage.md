@@ -107,6 +107,7 @@ Use `EMBR_QUIC_STATS=1` on both commands to see how many datagrams were sent per
 
 | Variable | Where to set it | What changes |
 | --- | --- | --- |
+| `EMBR_TCP_SNDBUF=linux` or `grow` | TCP sender | Linux sizes the send buffer by default. The experimental `grow` policy can increase the buffer after Linux reaches its ceiling. |
 | `EMBR_QUIC_EGRESS=sendmsg` | Sender | Bypass the registered packet pool and io_uring. |
 | `EMBR_QUIC_EGRESS=uring-copy` or `zc` | Sender | Send through the pool with copying `SEND` or `SEND_ZC` for a controlled comparison. |
 | `EMBR_QUIC_EGRESS=pool-sendmsg` | Sender | Keep the pool and use the synchronous send call. |
@@ -124,6 +125,6 @@ The following features depend on the build. The basic transfer commands work wit
 
 - **Host profile.** `./build/embr init` compares single and batched SHA-256 in memory where both are available. It saves the choice to `~/.config/embr/profile` without network traffic. `EMBR_HASH_LANES` overrides the profile. Worker sizing accounts for current CPU affinity and the cgroup v2 quota.
 - **Timing.** `EMBR_STATS=1` prints measurements to stderr. Push and pull phases start after connecting. `data_begin_us` and `data_end_us` mark the first file transfer call and the return of the last completed call relative to phase start. A missing boundary reads `-1`. Pull’s `wall_us` includes verification. Push waits for the final request marker. Check for `status=verified` on pull. The byte count and the denominator of `cpu_s_per_gib` include retransferred chunks. On resume, CPU time includes rechecking saved data.
-- **TCP.** Diagnostics sample `TCP_INFO` every 16 MiB and at close. `snd_wnd` is peer credit, `notsent` is queued payload awaiting transmission and `delivery_bytes_per_sec` is the delivery rate estimated from acknowledgments. `sndbuf` and `wmem_queued` count socket memory including overhead. `phase=send_buffer` reports the old and granted limits. See [the sender’s growth criteria](architecture.md#tcp).
+- **TCP.** With `EMBR_STATS=1`, the sender reports the selected policy at `phase=accept`. Diagnostics sample `TCP_INFO` every 16 MiB and at close. `snd_wnd` is peer credit, `notsent` is queued payload awaiting transmission and `delivery_bytes_per_sec` is the delivery rate estimated from acknowledgments. `sndbuf` and `wmem_queued` count socket memory including overhead. `phase=send_buffer` reports the old and granted limits. See [the sender’s growth criteria](architecture.md#tcp).
 - **QUIC.** `EMBR_QUIC_CC=cubic` selects the default controller. `EMBR_QUIC_CC=bbr` selects experimental BBR. Set it on `push` for the file traffic. Peers can use different controllers. `EMBR_QUIC_RING=coop` requests cooperative task work. `EMBR_QUIC_LOCAL_PORT=N` fixes the client UDP port during experiments.
 - **Loss and path size.** `lost` counts packets ngtcp2 declared lost. `udp_drops` reports the latest local socket drop count or `-1` if unavailable. `mtu_fallback=1` means a stall with unacknowledged large packets caused the sender to limit UDP payloads to 1,200 bytes for the rest of the connection. A prolonged outage can trigger the same behavior. The next connection probes again.

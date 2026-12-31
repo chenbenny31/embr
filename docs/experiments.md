@@ -207,6 +207,12 @@ python3 bench/tcp_nginx_wan.py receiver --revision 56a4f49-dirty --peer "$SENDER
 
 The small check traces `sendfile()` for 64 MiB. On success, repeat both commands without `--smoke` and redirect to `main.sender.log` and `main.receiver.log`. This disables tracing and runs two warmup blocks followed by ten measured blocks. Keep both logs. Join records on `block` and `case`, and include only positive block numbers in the timing analysis.
 
+#### TCP send buffer comparison
+
+Add `--sndbuf-seed 413` to both two-host commands to compare Linux autotuning with embr’s experimental [growth rule](architecture.md#tcp). Use the same integer on both hosts. Each block runs two fresh, verified pulls with one sender binary and the same cached file. This mode uses ports 10007 and 18453 and skips nginx and iperf3.
+
+Start with `--smoke` to check that the Linux control never sets `SO_SNDBUF`. For the full run, remove `--smoke`. The seed randomizes the order with each policy first in five of the ten measured pairs. Compare `tcp-linux` with `tcp-grow` within each positive block. Keep every pair, including those with no buffer change. The sender log records the byte offset and old and granted limits for each growth event. Faster delivery can trigger growth, so grouping by observed buffer size biases the comparison.
+
 #### Loopback and verifier placement
 
 The [loopback harness](../bench/tcp_nginx.py) compares embr TCP with nginx serving a static file to curl. It also measures the sender’s initial hash preparation, a three-second iperf3 stream and three placements for one verification worker. See [the results and replay](../data/tcp-nginx-2026-12-30.md).

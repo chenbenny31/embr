@@ -13,7 +13,7 @@
 SocketFd tcp_listen(uint16_t port);
 
 // Blocks until an incoming connection arrives on listen_fd, returns a TcpTransport
-// TCP_NODEPLAY set, SO_SNDBUF left at OS default
+// TCP_NODELAY set, starts with Linux send autotuning
 std::unique_ptr<Transport> tcp_accept(int listen_fd);
 
 // Adopts a configured fd into TcpTransport, used by bench runner

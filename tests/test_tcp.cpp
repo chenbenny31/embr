@@ -3,6 +3,7 @@
 //
 #include "transport/tcp_client.hpp"
 #include "transport/tcp_server.hpp"
+#include "transport/tcp_transport.hpp"
 #include "util/exact_io.hpp"
 #include <arpa/inet.h>
 #include <fcntl.h>
@@ -77,6 +78,87 @@ static void fill_pattern(uint8_t* buf, size_t len) {
     for (size_t i = 0; i < len; ++i) {
         buf[i] = static_cast<uint8_t>(i & 0xFF);
     }
+}
+
+// ── TCP send buffer ───────────────────────────────────────────────────────────
+
+namespace {
+constexpr uint32_t MiB = 1024 * 1024;
+constexpr TcpSendBuffer::Sample busy_sender{
+    .capacity = 4 * MiB, .queued = 3 * MiB, .cwnd = 6 * MiB, .peer_window = 12 * MiB,
+    .unsent = 0, .retrans = 0, .rtt_us = 45'000, .min_rtt_us = 40'000,
+    .delivery_bytes_per_sec = 90'000'000,
+};
+}
+
+TEST(TcpSendBuffer, GrowthRequiresExplicitOptIn) {
+    EXPECT_FALSE(TcpSendBuffer::growth_enabled(nullptr));
+    EXPECT_FALSE(TcpSendBuffer::growth_enabled("linux"));
+    EXPECT_TRUE(TcpSendBuffer::growth_enabled("grow"));
+    EXPECT_THROW(TcpSendBuffer::growth_enabled(""), std::runtime_error);
+    EXPECT_THROW(TcpSendBuffer::growth_enabled("graw"), std::runtime_error);
+}
+
+TEST(TcpSendBuffer, NeedsConsecutiveSamplesAtSameCapacity) {
+    TcpSendBuffer buffer;
+    auto sample = busy_sender;
+    EXPECT_FALSE(buffer.constrained(sample));
+    EXPECT_TRUE(buffer.constrained(sample));
+    sample.capacity = 5 * MiB;
+    EXPECT_FALSE(buffer.constrained(sample));
+    EXPECT_TRUE(buffer.constrained(sample));
+}
+
+TEST(TcpSendBuffer, OtherLimitsBreakTheStreak) {
+    using Sample = TcpSendBuffer::Sample;
+    const auto check = [](auto field, uint32_t value) {
+        auto sample = busy_sender;
+        sample.*field = value;
+        TcpSendBuffer buffer;
+        EXPECT_FALSE(buffer.constrained(busy_sender));
+        EXPECT_FALSE(buffer.constrained(sample));
+        EXPECT_FALSE(buffer.constrained(busy_sender));
+        EXPECT_TRUE(buffer.constrained(busy_sender));
+    };
+    check(&Sample::queued, MiB);
+    check(&Sample::cwnd, busy_sender.capacity);
+    check(&Sample::peer_window, busy_sender.capacity);
+    check(&Sample::unsent, 1);
+    check(&Sample::retrans, 1);
+    check(&Sample::rtt_us, 0);
+    check(&Sample::rtt_us, 50'001);
+    check(&Sample::min_rtt_us, 0);
+    check(&Sample::min_rtt_us, UINT32_MAX);
+}
+
+TEST(TcpSendBuffer, PreservesAutotuningAndRejectsClampedRequests) {
+    EXPECT_EQ(TcpSendBuffer::request(4 * MiB, 8 * MiB, 16 * MiB), 0);
+    EXPECT_EQ(TcpSendBuffer::request(8 * MiB, 4 * MiB, 16 * MiB), 0);
+    EXPECT_EQ(TcpSendBuffer::request(4 * MiB, 4 * MiB, 212'992), 0);
+    EXPECT_EQ(TcpSendBuffer::request(4 * MiB, 4 * MiB, 4 * MiB - 1), 0);
+}
+
+TEST(TcpSendBuffer, DeliveryAtMinimumRttMustJustifyGrowth) {
+    TcpSendBuffer buffer;
+    auto sample = busy_sender;
+    sample.capacity = 8 * MiB;
+    sample.queued = 7 * MiB;
+    sample.cwnd = 10 * MiB;
+    sample.delivery_bytes_per_sec = 120'000'000;
+    EXPECT_FALSE(buffer.constrained(sample));
+    EXPECT_FALSE(buffer.constrained(sample));  // 4.8 MB delivered per 40 ms
+    sample.min_rtt_us = sample.rtt_us = 80'000;
+    EXPECT_TRUE(buffer.constrained(sample));   // 9.6 MB delivered per 80 ms
+}
+
+TEST(TcpSendBuffer, AccountsForLinuxDoublingAndCapsGrowth) {
+    EXPECT_EQ(TcpSendBuffer::request(4 * MiB, 4 * MiB, 4 * MiB), 4 * MiB);
+    EXPECT_EQ(TcpSendBuffer::request(8 * MiB, 8 * MiB, 8 * MiB), 8 * MiB);
+    EXPECT_EQ(TcpSendBuffer::request(12 * MiB, 12 * MiB, 16 * MiB), 8 * MiB);
+    EXPECT_EQ(TcpSendBuffer::request(16 * MiB, 16 * MiB, 16 * MiB - 1), 0);
+    EXPECT_EQ(TcpSendBuffer::request(16 * MiB, 16 * MiB, 16 * MiB), 16 * MiB);
+    EXPECT_EQ(TcpSendBuffer::request(24 * MiB, 24 * MiB, 32 * MiB), 16 * MiB);
+    EXPECT_EQ(TcpSendBuffer::request(32 * MiB, 32 * MiB, 32 * MiB), 0);
 }
 
 // ── SendRecv_Echo ─────────────────────────────────────────────────────────────

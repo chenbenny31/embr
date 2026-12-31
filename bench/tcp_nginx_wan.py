@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare one embr TCP pull with one nginx download on two isolated Linux hosts."""
+"""Compare embr TCP against nginx or pair two send-buffer policies on isolated hosts."""
 
 import argparse
 from contextlib import contextmanager
@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import random
 import re
 import socket
 import subprocess
@@ -45,18 +46,19 @@ def snapshot():
     return sum(int(fields[i]) for i in (1, 2, 3, 6, 7))
 
 
-def listen(command, trace):
+def listen(command, trace, policy):
     if trace:
         Path("trace").unlink(missing_ok=True)
-        command = ["strace", "-D", "-f", "-qq", "-e", "trace=sendfile", "-o", "trace", *command]
+        command = ["strace", "-D", "-f", "-qq", "-e", "trace=sendfile,setsockopt", "-o", "trace", *command]
+    env = dict(os.environ, EMBR_TCP_SNDBUF=policy) if policy else None
     with open("server.log", "w") as log:
-        proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
+        proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env)
     return proc
 
 
 @contextmanager
-def server(command, port, trace=False):
-    with listen(command, trace) as proc:
+def server(command, port, trace=False, policy=None):
+    with listen(command, trace, policy) as proc:
         try:
             for _ in range(1000):
                 require(proc.poll() is None, "server exited during startup")
@@ -122,6 +124,29 @@ def order(block):
     return ("nginx", "tcp", "iperf3")
 
 
+def schedule(blocks, seed):
+    if seed is None:
+        return {block: order(block) for block in blocks}
+    rng = random.Random(seed)
+    pairs = {}
+    for warmup in (True, False):
+        group = [b for b in blocks if (b <= 0) == warmup]
+        rng.shuffle(group)
+        for i, block in enumerate(group):
+            pair = ("tcp-linux", "tcp-grow")
+            pairs[block] = pair if i % 2 == 0 else pair[::-1]
+    return {block: pairs[block] for block in blocks}
+
+
+def check_policy(log, policy):
+    observed = re.findall(r"^\[tcp\] phase=accept sndbuf_policy=(\w+)$", log, re.MULTILINE)
+    require(observed == [policy], f"expected {policy} sender, observed {observed}")
+    changes = [dict((k, int(v)) for k, v in re.findall(r"(\w+)=(\d+)", line))
+               for line in log.splitlines() if line.startswith("[tcp] phase=send_buffer ")]
+    require(policy != "linux" or not changes, "Linux control changed its send buffer")
+    return changes
+
+
 def sender(args, send, read):
     Path("nginx.conf").write_text(f"""
 daemon off;
@@ -155,22 +180,22 @@ http {{
     expected = digest(Path("blob"))
     record(source=expected)
     send(expected)
-    for block in args.blocks:
+    for block, labels in args.schedule.items():
         require(read() == "ping", "control mismatch")
         send("pong")
-        require(read() == ("start receive-only" if args.receive_only else "start"),
-                "block or verification mode mismatch")
+        require(read() == args.start, "plan or verification mode mismatch")
         Path(".blob.embr.hash").unlink(missing_ok=True)
         with server(commands["tcp"], PORTS["tcp"]):
             record(block=block, case="prepare", hash_us=preparation("hashed"))
-        for case in order(block):
+        for label in labels:
+            case, _, policy = label.partition("-")
             extra = {}
             trace = args.smoke and case != "iperf3"
-            with server(commands[case], PORTS[case], trace) as proc:
+            with server(commands[case], PORTS[case], trace, policy) as proc:
                 if case == "tcp":
                     extra["cached_us"] = preparation("cached")
                 before = snapshot()
-                send(f"{block} {case}")
+                send(f"{block} {label}")
                 require(read() == "done", "client failed")
                 after = snapshot()
                 if case != "nginx":
@@ -179,14 +204,19 @@ http {{
                     log = Path("server.log").read_text()
                     require("phase=push status=sent" in log, "incomplete push")
                     extra["sndbuf_steps"] = log.count("[tcp] phase=send_buffer ")
+                    if policy:
+                        extra["growth"] = check_policy(log, policy)
                     for line in log.splitlines():
                         if line.startswith("[tcp] phase=close "):
                             extra["close"] = {k: int(v) for k, v in re.findall(r"(\w+)=(\d+)", line)}
             if trace:
-                calls = re.findall(r"sendfile\(.*\)\s+= (\d+)", Path("trace").read_text())
+                calls_log = Path("trace").read_text()
+                require(policy != "linux" or "SO_SNDBUF" not in calls_log,
+                        "Linux control attempted SO_SNDBUF")
+                calls = re.findall(r"sendfile\(.*\)\s+= (\d+)", calls_log)
                 extra["sendfile_bytes"] = sum(map(int, calls))
                 require(extra["sendfile_bytes"] == args.mib * MIB, "unexpected sendfile total")
-            record(block=block, case=case, busy=[before, after], **extra)
+            record(block=block, case=label, busy=[before, after], **extra)
             require(read() == "checked", "receiver check failed")
 
 
@@ -203,15 +233,16 @@ def receiver(args, send, read):
         "iperf3": ["iperf3", "-c", args.peer, "-p", str(PORTS["iperf3"]), "-R",
                    "-P", "1", "-t", "3", "-J"],
     }
-    for block in args.blocks:
+    for block, labels in args.schedule.items():
         start = time.monotonic_ns()
         send("ping")
         require(read() == "pong", "control mismatch")
         record(block=block, rtt_us=(time.monotonic_ns() - start) // 1000)
-        send("start receive-only" if args.receive_only else "start")
-        for case in order(block):
+        send(args.start)
+        for label in labels:
+            case = label.partition("-")[0]
             path.unlink(missing_ok=True)
-            require(read() == f"{block} {case}", "trial order mismatch")
+            require(read() == f"{block} {label}", "trial order mismatch")
             external = case == "tcp" and args.receive_only
             env = dict(os.environ, EMBR_VERIFY="receive-only") if external else None
             before = snapshot()
@@ -241,7 +272,7 @@ def receiver(args, send, read):
                     extra["http"] = result.stdout
                 require(path.stat().st_size == args.mib * MIB and digest(path) == expected,
                         "independent size or SHA-256 check failed")
-                record(block=block, case=case, bytes=path.stat().st_size, ns=elapsed,
+                record(block=block, case=label, bytes=path.stat().st_size, ns=elapsed,
                        busy=[before, after], sha256=expected, **extra)
             send("checked")
 
@@ -258,6 +289,8 @@ def main():
     parser.add_argument("role", choices=["sender", "receiver"])
     parser.add_argument("--peer", type=ipaddress.IPv4Address, help="sender IP, required on receiver")
     parser.add_argument("--smoke", action="store_true", help="one small block with sendfile tracing")
+    parser.add_argument("--sndbuf-seed", type=int,
+                        help="pair Linux and embr TCP buffer policies in seeded, balanced order")
     parser.add_argument("--receive-only", action="store_true",
                         help="both hosts must opt in to checking embr output only after timing")
     parser.add_argument("--embr", type=Path, default=Path("build/embr"))
@@ -269,13 +302,16 @@ def main():
     args.peer = str(args.peer) if args.peer else None
     args.embr = args.embr.resolve(strict=True)
     args.mib = 64 if args.smoke else 1024
-    args.blocks = [1] if args.smoke else range(-1, 11)
+    args.schedule = schedule([1] if args.smoke else range(-1, 11), args.sndbuf_seed)
+    args.start = "start receive-only" if args.receive_only else "start"
+    if args.sndbuf_seed is not None:
+        args.start += f" sndbuf {args.sndbuf_seed} {args.mib}"
     for key in tuple(os.environ):
         if key.startswith("EMBR_"):
             del os.environ[key]
     record(date=datetime.now(timezone.utc).isoformat(), kernel=platform.release(),
            revision=args.revision, role=args.role, mib=args.mib, smoke=args.smoke,
-           receive_only=args.receive_only,
+           receive_only=args.receive_only, sndbuf_seed=args.sndbuf_seed,
            tick_hz=os.sysconf("SC_CLK_TCK"), binary=digest(args.embr),
            script=digest(Path(__file__)), before=counters(args.nic))
     cwd = Path.cwd()
