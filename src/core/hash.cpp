@@ -6,6 +6,7 @@
 #include "util/constants.hpp"
 #include "util/exact_io.hpp"
 #include <fcntl.h>
+#include <sched.h>
 #include <unistd.h>
 #include <sys/mman.h>
 #include <openssl/evp.h>
@@ -17,6 +18,8 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <limits>
 #include <memory>
 #include <span>
@@ -139,6 +142,39 @@ unsigned sha256_lanes() {
         return detected;
     }();
     return lanes;
+}
+
+unsigned hash_cpu_budget() {
+    // affinity follows taskset and cpusets. An ancestor cgroup can impose a tighter CPU quota.
+    cpu_set_t allowed{};
+    if (::sched_getaffinity(0, sizeof(allowed), &allowed) != 0) { return 1; }
+    static const unsigned quota = [] {
+        unsigned limit = CPU_SETSIZE;
+        std::ifstream groups("/proc/self/cgroup");
+        std::string line;
+        while (std::getline(groups, line)) {
+            if (!line.starts_with("0::/")) { continue; }
+            const std::filesystem::path root = "/sys/fs/cgroup";
+            auto dir = root / std::filesystem::path(line.substr(3)).lexically_normal().relative_path();
+            for (;;) {
+                uint64_t budget = 0, period = 0;
+                if (std::ifstream(dir / "cpu.max") >> budget >> period && budget && period) {
+                    const auto cpus = 1 + (budget - 1) / period;
+                    if (cpus < limit) { limit = static_cast<unsigned>(cpus); }
+                }
+                if (dir == root) { break; }
+                dir = dir.parent_path();
+            }
+            break;
+        }
+        return limit;
+    }();
+    return std::clamp(static_cast<unsigned>(CPU_COUNT(&allowed)), 1u, quota);
+}
+
+unsigned hash_workers(uint32_t chunk_count) {
+    const auto lanes = sha256_lanes();
+    return std::min(hash_cpu_budget(), chunk_count / lanes + (chunk_count % lanes != 0));
 }
 
 void sha256_many(std::span<const HashInput> inputs,
@@ -273,9 +309,7 @@ std::vector<std::array<uint8_t, HASH_SIZE>> hash_chunks_parallel(int file_fd,
     std::mutex exceptions_mtx;
 
     const uint32_t lanes = sha256_lanes(); // at most 64
-    const uint32_t num_workers = std::min((chunk_count + lanes - 1) / lanes, // a worker takes a set of lanes
-                                          static_cast<uint32_t>(std::max(1u,
-                                              std::thread::hardware_concurrency())));
+    const uint32_t num_workers = hash_workers(chunk_count);
 
     worker_exceptions.resize(num_workers, nullptr);
 
@@ -306,11 +340,13 @@ std::vector<std::array<uint8_t, HASH_SIZE>> hash_chunks_parallel(int file_fd,
     };
 
     {
+        // the caller has to wait for the digests anyway, so it takes the first worker slot
         std::vector<std::jthread> workers;
-        workers.reserve(num_workers);
-        for (uint32_t t = 0; t < num_workers; t++) {
+        workers.reserve(num_workers - 1);
+        for (uint32_t t = 1; t < num_workers; t++) {
             workers.emplace_back(worker, t);
         }
+        worker(0);
     }
 
     ::munmap(mapped, static_cast<size_t>(file_size));

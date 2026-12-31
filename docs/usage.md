@@ -68,9 +68,11 @@ Keep the source file unchanged during the transfer. The sender caches chunk hash
 
 ### Recover a partial download
 
+After verifying the requested chunks, `pull` automatically retries each failed chunk once on the same connection. If a replacement also fails, `pull` reports `transfer incomplete` on stderr, keeps the bitmap and exits with status 1. Check that the source still matches the file you intended to share before trying again.
+
 1. Keep the destination and its `.dataset.tar.embr.partial` file together. Do not edit either one.
 2. Restart `push` if it exited. Use its printed token and repeat `pull` with the same destination. The receiver checks the saved chunks before requesting the rest.
-3. Look for `[pull] transfer complete` or `[pull] already complete` on the receiver. A sender can finish before the receiver discovers a bad chunk. A checksum failure can print `transfer incomplete` with a zero exit code, so scripts should check the receiver’s message. Retry the pull to fetch failed chunks.
+3. Check the exit status of `embr pull`. A verified download or an already complete file returns 0. The sender can exit successfully even if the receiver reports a failed check.
 
 A fresh pull without `--out` refuses to replace a file named by the sender. Specifying `--out` authorizes replacement if resume or verification of the existing file fails. See [how a pull chooses its starting point](architecture.md#resume).
 
@@ -121,7 +123,7 @@ Use `EMBR_QUIC_STATS=1` on both commands to see how many datagrams were sent per
 The following features depend on the build. The basic transfer commands work without them.
 
 - **Host profile.** `./build/embr init` compares single and batched SHA-256 in memory where both are available. It saves the choice to `~/.config/embr/profile` without network traffic. `EMBR_HASH_LANES` overrides the profile. Worker sizing accounts for current CPU affinity and the cgroup v2 quota.
-- **Timing.** `EMBR_STATS=1` prints measurements to stderr. Push and pull phases start after connecting. `data_begin_us` and `data_end_us` mark the first file transfer call and the return of the last completed call relative to phase start. A missing boundary reads `-1`. Pull’s `wall_us` includes verification. Check for `status=verified`. On resume, `cpu_s_per_gib` includes rechecking old data and divides by newly transferred bytes.
+- **Timing.** `EMBR_STATS=1` prints measurements to stderr. Push and pull phases start after connecting. `data_begin_us` and `data_end_us` mark the first file transfer call and the return of the last completed call relative to phase start. A missing boundary reads `-1`. Pull’s `wall_us` includes verification. Push waits for the final request marker. Check for `status=verified` on pull. The byte count and the denominator of `cpu_s_per_gib` include retransferred chunks. On resume, CPU time includes rechecking saved data.
 - **TCP.** Diagnostics sample `TCP_INFO` every 16 MiB and at close. `snd_wnd` is peer credit, `notsent` is queued payload awaiting transmission and `delivery_bytes_per_sec` is the delivery rate estimated from acknowledgments. `sndbuf` and `wmem_queued` count socket memory including overhead. `phase=send_buffer` reports the old and granted limits. See [the sender’s growth criteria](architecture.md#tcp).
 - **QUIC.** `EMBR_QUIC_CC=cubic` selects the default controller. `EMBR_QUIC_CC=bbr` selects experimental BBR. Set it on `push` for the file traffic. Peers can use different controllers. `EMBR_QUIC_RING=coop` requests cooperative task work. `EMBR_QUIC_LOCAL_PORT=N` fixes the client UDP port during experiments.
 - **Loss and path size.** `lost` counts packets ngtcp2 declared lost. `udp_drops` reports the latest local socket drop count or `-1` if unavailable. `mtu_fallback=1` means a stall with unacknowledged large packets caused the sender to limit UDP payloads to 1,200 bytes for the rest of the connection. A prolonged outage can trigger the same behavior. The next connection probes again.

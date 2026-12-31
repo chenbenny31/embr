@@ -11,7 +11,6 @@
 #include "util/socket_fd.hpp"
 #include "util/transfer_stats.hpp"
 #include <fcntl.h>
-#include <sched.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -42,8 +41,7 @@ namespace {
 // found a mismatch are skipped, so a different file of the same size is not read to its end
 std::vector<uint32_t> mismatched_on_disk(int fd, const FileMeta& meta,
                                          std::span<const uint32_t> chunk_indexes, bool first_only) {
-    const size_t round = static_cast<size_t>(sha256_lanes()) *
-                         std::max(1u, std::thread::hardware_concurrency());
+    const size_t round = static_cast<size_t>(sha256_lanes()) * hash_cpu_budget();
     std::vector<uint32_t> mismatched;
     for (size_t first = 0; first < chunk_indexes.size(); first += round) {
         const auto indexes = chunk_indexes.subspan(first, std::min(round, chunk_indexes.size() - first));
@@ -60,14 +58,6 @@ std::vector<uint32_t> mismatched_on_disk(int fd, const FileMeta& meta,
 std::pair<uint64_t, uint64_t> chunk_span(const FileMeta& meta, uint32_t i) {
     const uint64_t offset = static_cast<uint64_t>(i) * CHUNK_SIZE;
     return {offset, std::min(static_cast<uint64_t>(CHUNK_SIZE), meta.file_size - offset)};
-}
-
-// CPUs this process may run on: taskset and container cpusets count here, hardware_concurrency() ignores them
-unsigned usable_cpus() {
-    cpu_set_t allowed;
-    CPU_ZERO(&allowed);
-    if (::sched_getaffinity(0, sizeof(allowed), &allowed) != 0) { return 1; }
-    return static_cast<unsigned>(CPU_COUNT(&allowed));
 }
 
 // one hash thread verifies about 1 GiB/s without SHA extensions and 2.7 with them: more than four
@@ -88,7 +78,7 @@ unsigned verify_threads() {
     }
     // hashing side by side, one thread does several GiB/s: more would only split its batches
     const unsigned wanted = sha256_lanes() > 1 ? 1 : MAX_VERIFY_THREADS;
-    const unsigned spare_cpus = std::min(usable_cpus() - 1, wanted);
+    const unsigned spare_cpus = std::min(hash_cpu_budget() - 1, wanted);
     if (mode != nullptr && std::string_view{mode} == "thread") { return std::max(spare_cpus, 1u); }
     return spare_cpus;
 }
@@ -347,21 +337,11 @@ void run_pull(Transport& t, const std::string& output_path) {
         }
     }
 
-    // send CHUNK_REQ for needed chunks, then COMPLETE
-    const std::vector<uint32_t> needed = cm.needed_chunks();
-    std::cout << "[pull] requesting " << needed.size()
-              << "/" << file_meta.chunk_count << " chunks\n";
-    for (uint32_t chunk_index : needed) {
-        send_msg(t, make_chunk_req(ChunkReq{chunk_index}));
-    }
-    send_msg(t, make_complete());
-
     const unsigned threads = receive_only ? 0 : verify_threads();
     if (!receive_only && transfer_stats_enabled()) {
         std::fprintf(stderr, "[verify] resume=%d lanes=%u workers=%u\n",
                      resuming ? 1 : 0, sha256_lanes(), threads);
     }
-    ChunkVerifier verifier(fd.get(), file_meta, threads, stats);
     // a chunk counts once its hash matched; the record is saved each time results come in
     const auto record = [&](const std::vector<ChunkVerifier::Result>& results) {
         if (results.empty()) { return; }
@@ -376,57 +356,78 @@ void run_pull(Transport& t, const std::string& output_path) {
         PartialFile::save(out, file_meta.chunk_hashes[0], cm);
     };
 
-    try {
+    const auto fetch_needed = [&](const char* action) {
+        const auto needed = cm.needed_chunks();
+        std::cout << "[pull] " << action << " " << needed.size()
+                  << "/" << file_meta.chunk_count << " chunks\n";
         for (uint32_t chunk_index : needed) {
-            // recv CHUNK_HDR
-            Message hdr_msg = recv_msg(t);
-            if (hdr_msg.type != MsgType::CHUNK_HDR) {
-                throw std::runtime_error("run_pull: expected CHUNK_HDR for chunk "  +
-                                         std::to_string(chunk_index));
-            }
-
-            ChunkHdr hdr = parse_chunk_hdr(hdr_msg);
-            if (hdr.chunk_index != chunk_index) {
-                throw std::runtime_error("run_pull: chunk index mismatch - expected " +
-                                         std::to_string(chunk_index) +
-                                         " got " + std::to_string(hdr.chunk_index));
-            }
-
-            const auto [offset, chunk_len] = chunk_span(file_meta, chunk_index);
-
-            // recv chunk data into output file, then hand it to the verifier
-            stats.begin_chunk();
-            t.recv_file(fd.get(), offset, chunk_len);
-            stats.end_chunk(chunk_len);
-            if (!receive_only) {
-                verifier.submit(chunk_index);
-                record(verifier.take_finished());
-                verifier.rethrow_if_failed();
-            }
-
-            std::cout << "[pull] received " << chunk_index + 1
-                      << "/" << file_meta.chunk_count << "\r" << std::flush;
+            send_msg(t, make_chunk_req(ChunkReq{chunk_index}));
         }
-    } catch (...) {
-        // the connection broke: chunks already on disk still count, so a resume does not fetch them again
-        try { record(verifier.finish()); } catch (...) {}
-        throw;
+        if (receive_only) { send_msg(t, make_complete()); }
+
+        ChunkVerifier verifier(fd.get(), file_meta, threads, stats);
+        try {
+            for (uint32_t chunk_index : needed) {
+                // recv CHUNK_HDR
+                Message hdr_msg = recv_msg(t);
+                if (hdr_msg.type != MsgType::CHUNK_HDR) {
+                    throw std::runtime_error("run_pull: expected CHUNK_HDR for chunk "  +
+                                             std::to_string(chunk_index));
+                }
+
+                ChunkHdr hdr = parse_chunk_hdr(hdr_msg);
+                if (hdr.chunk_index != chunk_index) {
+                    throw std::runtime_error("run_pull: chunk index mismatch - expected " +
+                                             std::to_string(chunk_index) +
+                                             " got " + std::to_string(hdr.chunk_index));
+                }
+
+                const auto [offset, chunk_len] = chunk_span(file_meta, chunk_index);
+
+                // recv chunk data into output file, then hand it to the verifier
+                stats.begin_chunk();
+                t.recv_file(fd.get(), offset, chunk_len);
+                stats.end_chunk(chunk_len);
+                if (!receive_only) {
+                    verifier.submit(chunk_index);
+                    record(verifier.take_finished());
+                    verifier.rethrow_if_failed();
+                }
+
+                std::cout << "[pull] received " << chunk_index + 1
+                          << "/" << file_meta.chunk_count << "\r" << std::flush;
+            }
+        } catch (...) {
+            // the connection broke: chunks already on disk still count, so a resume does not fetch them again
+            try { record(verifier.finish()); } catch (...) {}
+            throw;
+        }
+        record(verifier.finish());
+        verifier.rethrow_if_failed();
+        std::cout << "\n";
+        return cm.all_done();
+    };
+
+    // finish all hashes before overwriting any chunk. Retry each mismatch once.
+    bool verified = fetch_needed("requesting");
+    if (!receive_only) {
+        if (!verified) { verified = fetch_needed("retrying"); }
+        send_msg(t, make_complete());
     }
-    record(verifier.finish());
-    verifier.rethrow_if_failed();
-    std::cout << "\n";
 
     if (receive_only) {
         stats.finish("received");
         std::cout << "[bench] received unverified file - " << out << "\n";
-    } else if (cm.all_done()) {
+    } else if (verified) {
         PartialFile::remove(out);
         stats.finish("verified");
         std::cout << "[pull] transfer complete - saved to " << out << "\n";
     } else {
         stats.finish("incomplete");
-        uint32_t todo_chunks = static_cast<uint32_t>(cm.needed_chunks().size());
-        std::cout << "[pull] transfer incomplete - "
-                  << todo_chunks << " chunks failed verify, resume to retry\n";
+        const auto& done = cm.bitmap();
+        const auto missing = std::count(done.begin(), done.end(), false);
+        throw std::runtime_error("transfer incomplete - " + std::to_string(missing) +
+                                 "/" + std::to_string(cm.chunk_count()) +
+                                 " chunks failed verification, resume to retry");
     }
 }

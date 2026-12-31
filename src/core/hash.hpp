@@ -30,6 +30,10 @@ void sha256_many(std::span<const HashInput> inputs,
 // EMBR_HASH_LANES=N overrides it (1 turns the side-by-side path off)
 unsigned sha256_lanes();
 
+// CPU slots for hashing, including the caller. An empty batch needs no workers.
+unsigned hash_cpu_budget();
+unsigned hash_workers(uint32_t chunk_count);
+
 // Returns ".{file_name}.embr.hash" in the same directory as file_path
 std::string hash_cache_path_for(const std::string& file_path);
 
@@ -49,8 +53,7 @@ void hash_cache_save(const std::string& file_path,
                      const std::vector<std::array<uint8_t, HASH_SIZE>>& chunk_hashes);
 
 // SHA256 of the listed chunks of a file, digests in the order listed
-// mmap the entire file once; jthread workers take a set of lanes at a time off an
-// alignas(64) atomic counter, min(hardware_concurrency, sets) of them
+// map the file once. The caller and its workers each take a set of lanes at a time.
 std::vector<std::array<uint8_t, HASH_SIZE>> hash_chunks_parallel(int file_fd,
                                                                  uint64_t file_size,
                                                                  std::span<const uint32_t> chunk_indexes);

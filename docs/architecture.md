@@ -46,7 +46,7 @@ TCP and QUIC carry the same ordered message sequence. QUIC uses one bidirectiona
 
 The protocol reserves `0x05` and defines `0x08 CANCEL`. The normal transfer loop uses neither. [Message parsing](../src/core/protocol.cpp) checks metadata before the receiver creates a file. A chunk’s length follows from its index and the announced file size. The final chunk can be shorter than 1 MiB.
 
-The receiver sends all needed indices and then `COMPLETE`. The sender handles each request in order as it arrives. It can be sending data while more requests are arriving. `COMPLETE` can therefore precede verification of the first chunk. Only the receiver knows whether the entire file passed verification.
+The receiver sends the needed indices up front. The sender answers each request in order as it arrives. After checking all the chunks, the receiver makes one more request for each failed index on the same connection. It verifies the replacements and sends `COMPLETE` even if some still fail. This message ends the request list. Only the receiver knows whether the file passed verification. The receive-only benchmark skips verification and sends `COMPLETE` with the initial requests.
 
 ## Resume
 

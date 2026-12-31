@@ -43,7 +43,7 @@ The tracker resolves the token to the sender’s address. File data travels dire
 
 </details>
 
-**Resume with a client-side bitmap.** The client marks each verified 1 MiB chunk in `.checkpoint.pt.embr.partial`. [Repeat the pull](docs/usage.md#recover-a-partial-download) with the same destination to recheck saved chunks and fetch only missing or damaged ones.
+**Retry damaged chunks and resume interrupted downloads.** If a chunk fails its SHA-256 check, the client requests it once more on the same connection. It tracks verified 1 MiB chunks in `.checkpoint.pt.embr.partial` beside the output. After an interruption, [repeat the pull](docs/usage.md#recover-a-partial-download) to recheck saved chunks and fetch only missing or damaged ones.
 
 **Performance on EC2.** We sent a [1 GiB file from Virginia to Ohio](#cross-region-transfers), one client at a time. We compared medians over ten runs per tool. The embr sender reused cached SHA-256 hashes and the client verified every chunk.
 
@@ -220,7 +220,7 @@ In a [separate loopback test](docs/experiments.md#receiver-verification), one wo
 - Each push serves one nonempty file to one receiver. Direct IPv4 reachability is required. There is no NAT traversal or automatic reconnect.
 - TCP is plaintext. Share the full QUIC token over a trusted channel. Anyone who can reach the listener can request the file.
 - At 30% simulated packet loss, [three of 192 QUIC handshakes](bench/bench.md#packet-loss-runs) missed the ten-second deadline.
-- A checksum failure can leave a zero exit status. Check the [receiver’s completion message](docs/usage.md#recover-a-partial-download) in scripts. A verified file can still have writes pending in the page cache.
+- Check the [receiver’s exit status](docs/usage.md#recover-a-partial-download). The sender can finish successfully even if a chunk fails verification twice. A verified file can still have writes pending in the page cache.
 
 ## Roadmap
 

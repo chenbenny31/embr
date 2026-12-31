@@ -20,7 +20,6 @@
 #include <algorithm>
 #include <cstring>
 #include <string>
-#include <thread>
 
 FileMeta precompute_meta(const std::string& file_path) {
     TransferStats stats("prepare");
@@ -63,7 +62,7 @@ FileMeta precompute_meta(const std::string& file_path) {
     // cache miss, compute hashes
     std::cout << "[push] hashing " << file_meta.file_name
               << " (" << chunk_count << " chunks, "
-              << std::thread::hardware_concurrency() << " workers)...\n";
+              << hash_workers(chunk_count) << " workers)...\n";
 
     SocketFd fd{::open(file_path.c_str(), O_RDONLY)};
     if (fd.get() < 0) {

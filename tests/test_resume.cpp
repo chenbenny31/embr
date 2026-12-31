@@ -19,6 +19,7 @@
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <algorithm>
 #include <array>
 #include <csignal>
 #include <cstdint>
@@ -338,10 +339,11 @@ TEST(RunPull, SeveralVerifierThreadsGiveTheSameFile) {
     VerifyThreads verify("3");
     TempFile out = make_tempfile();
     // chunks 2 and 7 are announced with wrong hashes: results arrive in any order and both must be caught
-    EXPECT_EQ(pull_from_push(src.file.path, out.path, [](FileMeta& meta) {
+    const auto err = pull_from_push(src.file.path, out.path, [](FileMeta& meta) {
         meta.chunk_hashes[2][0] ^= 0xff;
         meta.chunk_hashes[7][0] ^= 0xff;
-    }), "");
+    });
+    EXPECT_TRUE(err.starts_with("transfer incomplete - 2/12")) << err;
     EXPECT_EQ(read_all(out.path), src.bytes); // the data is right; only the announced hashes were not
 
     FileMeta announced = precompute_meta(src.file.path);
@@ -358,10 +360,11 @@ TEST(RunPull, ManyChunksAreVerifiedInSetsOfLanes) {
     // more chunks than any set of lanes, so the verifier hashes full sets while the transfer runs
     SourceFile src(40 * CHUNK_SIZE + 12345);
     TempFile out = make_tempfile();
-    EXPECT_EQ(pull_from_push(src.file.path, out.path, [](FileMeta& meta) {
+    const auto err = pull_from_push(src.file.path, out.path, [](FileMeta& meta) {
         meta.chunk_hashes[20][0] ^= 0xff;
         meta.chunk_hashes[40][0] ^= 0xff; // the short last chunk
-    }), "");
+    });
+    EXPECT_TRUE(err.starts_with("transfer incomplete - 2/41")) << err;
     EXPECT_EQ(read_all(out.path), src.bytes);
 
     FileMeta announced = precompute_meta(src.file.path);
@@ -374,14 +377,47 @@ TEST(RunPull, ManyChunksAreVerifiedInSetsOfLanes) {
     PartialFile::remove(out.path);
 }
 
+TEST(RunPull, RetriesOnlyMismatchesBeforeComplete) {
+    SourceFile src(2 * CHUNK_SIZE + 17);
+    auto out = make_tempfile();
+    auto zeros = make_tempfile();
+    ASSERT_EQ(::ftruncate(zeros.fd, src.bytes.size()), 0);
+    int fds[2];
+    ASSERT_EQ(::socketpair(AF_UNIX, SOCK_STREAM, 0, fds), 0);
+    std::jthread sender([&] {
+        auto peer = tcp_from_fd(SocketFd{fds[1]});
+        try {
+            ASSERT_EQ(recv_msg(*peer).type, MsgType::HANDSHAKE);
+            send_msg(*peer, make_filemeta(precompute_meta(src.file.path)));
+            const auto serve = [&](uint32_t i, int fd) {
+                EXPECT_EQ(parse_chunk_req(recv_msg(*peer)).chunk_index, i);
+                send_msg(*peer, make_chunk_hdr(ChunkHdr{i}));
+                const size_t offset = i * CHUNK_SIZE;
+                peer->send_file(fd, offset, std::min(CHUNK_SIZE, src.bytes.size() - offset));
+            };
+            serve(0, zeros.fd);
+            serve(1, src.file.fd);
+            serve(2, zeros.fd); // short tail
+            serve(0, src.file.fd);
+            serve(2, src.file.fd);
+            EXPECT_EQ(recv_msg(*peer).type, MsgType::COMPLETE);
+        } catch (const std::exception& e) { ADD_FAILURE() << e.what(); }
+    });
+    auto client = tcp_from_fd(SocketFd{fds[0]});
+    ASSERT_NO_THROW(run_pull(*client, out.path));
+    EXPECT_EQ(read_all(out.path), src.bytes);
+    EXPECT_NE(::access(PartialFile::path_for(out.path).c_str(), F_OK), 0);
+}
+
 TEST(RunPull, ChunkThatFailsItsHashIsLeftForResume) {
     SourceFile src(5 * CHUNK_SIZE + 12345);
     for (const char* mode : {"thread", "inline"}) {
         VerifyMode verify(mode);
         TempFile out = make_tempfile();
         // the sender announces a wrong hash for chunk 3, so the data it sends cannot match
-        EXPECT_EQ(pull_from_push(src.file.path, out.path,
-                                 [](FileMeta& meta) { meta.chunk_hashes[3][0] ^= 0xff; }), "") << mode;
+        const auto err = pull_from_push(src.file.path, out.path,
+                                        [](FileMeta& meta) { meta.chunk_hashes[3][0] ^= 0xff; });
+        EXPECT_TRUE(err.starts_with("transfer incomplete - 1/6")) << mode << " " << err;
 
         FileMeta announced = precompute_meta(src.file.path);
         announced.chunk_hashes[3][0] ^= 0xff;
@@ -389,7 +425,15 @@ TEST(RunPull, ChunkThatFailsItsHashIsLeftForResume) {
                                         announced.chunk_count, announced.file_size);
         ASSERT_TRUE(record.has_value()) << mode;
         EXPECT_EQ(record->needed_chunks(), std::vector<uint32_t>{3}) << mode;
-        PartialFile::remove(out.path);
+
+        // the bytes already match the real file, so check what the retry actually requests
+        testing::internal::CaptureStdout();
+        const auto retry_err = pull_from_push(src.file.path, out.path);
+        const auto log = testing::internal::GetCapturedStdout();
+        EXPECT_EQ(retry_err, "") << mode;
+        EXPECT_NE(log.find("requesting 1/6 chunks"), std::string::npos) << mode << " " << log;
+        EXPECT_EQ(read_all(out.path), src.bytes) << mode;
+        EXPECT_NE(::access(PartialFile::path_for(out.path).c_str(), F_OK), 0) << mode;
     }
 }
 
